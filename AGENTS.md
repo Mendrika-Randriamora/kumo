@@ -17,7 +17,7 @@ python -m venv .venv
 
 ## Structure & wiring
 
-- `main.py`: loads `bookmarks.json` (legacy array or `{bookmarks, folders, personal}` object), exposes `bookmarks`/`folders`/`personal` as QML context properties, then loads `qml/Main.qml`.
+- `main.py`: loads `bookmarks.json` (legacy array or `{bookmarks, folders, personal}` object), exposes `bookmarks`/`folders`/`personal` as QML context properties, then loads `qml/Main.qml`. Also exposes `webTheme` (`WebThemeBridge`) which syncs `prefers-color-scheme` of each `WebEngineView` (attached/detached via `devToolsId`) with Kumo's dark mode through the DevTools protocol on a localhost remote-debugging port.
 - `qml/Main.qml`: window, tab model (`ListModel`), one `BrowserTab` per tab via `Repeater`, `resolve()` (uses settings search engine), sidebar mouse-over logic, shortcuts, frameless window resize, app-level `pinned`/`showTabs` synced with settings.
 - `qml/BrowserTab.qml`: wraps `WebEngineView` plus a `Loader` for internal `kumo://` pages; exposes `url`/`title`/`icon`/navigation methods. Main's `view` is a `BrowserTab`, not a raw `WebEngineView`.
 - `qml/internal/kumoRouter.js`: maps `kumo://` URLs to internal QML pages (`kumo://settings` → `settings/SettingsPage.qml`, unknown → `internal/NotFoundPage.qml`). Internal page roots get a `browser` property.

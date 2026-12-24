@@ -75,6 +75,8 @@ Item {
         }
         onNewWindowRequested: request => tab.newWindowRequested(request)
         onWindowCloseRequested: tab.windowCloseRequested()
+        Component.onCompleted: webTheme.attach(devToolsId)
+        Component.onDestruction: webTheme.detach(devToolsId)
     }
 
     Loader {

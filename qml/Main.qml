@@ -31,6 +31,7 @@ Window {
 
     onPinnedChanged: if (settings.pinned !== pinned) settings.pinned = pinned
     onShowTabsChanged: if (settings.showTabs !== showTabs) settings.showTabs = showTabs
+    onDarkChanged: webTheme.setDark(dark)
     Connections {
         target: settingsStore
         function onPinnedChanged() { if (root.pinned !== settingsStore.pinned) root.pinned = settingsStore.pinned }
@@ -145,6 +146,14 @@ Window {
 
     SearchPalette { id: palette; browser: root }
 
+    WindowControls {
+        browser: root
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.topMargin: 8
+        anchors.rightMargin: 8
+    }
+
     Shortcut { sequence: "Ctrl+T"; onActivated: palette.show(true) }
     Shortcut { sequence: "Ctrl+L"; onActivated: palette.show(false) }
     Shortcut { sequence: "Ctrl+W"; onActivated: root.closeTab(root.current) }
@@ -162,6 +171,7 @@ Window {
         webProfile = webProfilePrototype.instance()
         pinned = settings.pinned
         showTabs = settings.showTabs
+        webTheme.setDark(dark)
         newTab(settings.homePage)
     }
 }

@@ -14,7 +14,7 @@ SettingsSection {
         SettingsChoice {
             browser: section.browser
             title: "Thème"
-            description: "Couleurs utilisées par l’interface et les pages internes."
+            description: "Couleurs de l’interface et des pages internes, et préférence clair/sombre transmise aux sites."
             options: Catalog.themes
             value: section.browser.settings.theme
             onSelected: value => section.browser.settings.theme = value

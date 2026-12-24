@@ -1,11 +1,85 @@
-import json, os, sys
+import json, os, socket, sys
 from pathlib import Path
-from PySide6.QtCore import QUrl
+from PySide6.QtCore import QObject, QUrl, Slot
 from PySide6.QtGui import QGuiApplication, QIcon
+from PySide6.QtNetwork import QAbstractSocket
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtWebEngineQuick import QtWebEngineQuick
+from PySide6.QtWebSockets import QWebSocket
+
+# Propage le thème de Kumo (prefers-color-scheme) aux pages WebEngine via le
+# protocole DevTools, Qt WebEngine ne mettant pas à jour les vues existantes.
+class WebThemeBridge(QObject):
+    def __init__(self, port, parent=None):
+        super().__init__(parent)
+        self._port = port
+        self._dark = False
+        self._next_id = 1
+        self._sockets = {}
+
+    @Slot(str)
+    def attach(self, target_id):
+        if not target_id or target_id in self._sockets:
+            return
+        ws = QWebSocket(parent=self)
+        self._sockets[target_id] = ws
+        ws.connected.connect(lambda sock=ws: self._apply(sock))
+        ws.disconnected.connect(lambda tid=target_id, sock=ws: self._forget(tid, sock))
+        ws.errorOccurred.connect(lambda _err, tid=target_id, sock=ws: self._forget(tid, sock))
+        ws.open(QUrl(f"ws://127.0.0.1:{self._port}/devtools/page/{target_id}"))
+
+    @Slot(str)
+    def detach(self, target_id):
+        ws = self._sockets.pop(target_id, None)
+        if ws is not None:
+            ws.close()
+
+    @Slot(bool)
+    def setDark(self, dark):
+        self._dark = bool(dark)
+        for ws in list(self._sockets.values()):
+            self._apply(ws)
+
+    def _forget(self, target_id, ws):
+        if self._sockets.get(target_id) is ws:
+            self._sockets.pop(target_id, None)
+        if ws.state() != QAbstractSocket.UnconnectedState:
+            ws.close()
+
+    def _apply(self, ws):
+        if ws.state() != QAbstractSocket.ConnectedState:
+            return
+        self._next_id += 1
+        ws.sendTextMessage(json.dumps({
+            "id": self._next_id,
+            "method": "Emulation.setEmulatedMedia",
+            "params": {"features": [{
+                "name": "prefers-color-scheme",
+                "value": "dark" if self._dark else "light",
+            }]},
+        }))
+
+
+def pick_debug_port():
+    raw = os.environ.get("QTWEBENGINE_REMOTE_DEBUGGING", "").strip()
+    if raw:
+        try:
+            return int(raw.rsplit(":", 1)[-1])
+        except ValueError:
+            pass
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
 
 BASE = Path(__file__).resolve().parent
+DEBUG_PORT = pick_debug_port()
+os.environ["QTWEBENGINE_REMOTE_DEBUGGING"] = str(DEBUG_PORT)
+_flags = os.environ.get("QTWEBENGINE_CHROMIUM_FLAGS", "")
+if "--remote-debugging-address" not in _flags:
+    os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = (
+        _flags + " --remote-debugging-address=127.0.0.1"
+    ).strip()
 os.environ.setdefault("QT_QUICK_CONTROLS_STYLE", "Basic")
 QtWebEngineQuick.initialize()
 app = QGuiApplication(sys.argv)
@@ -26,7 +100,9 @@ else:
     bookmarks = data.get("bookmarks", [])
     folders = data.get("folders", [])
     personal = data.get("personal", [])
+web_theme = WebThemeBridge(DEBUG_PORT, app)
 ctx = engine.rootContext()
+ctx.setContextProperty("webTheme", web_theme)
 ctx.setContextProperty("bookmarks", bookmarks)
 ctx.setContextProperty("folders", folders)
 ctx.setContextProperty("personal", personal)
