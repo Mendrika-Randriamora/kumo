@@ -28,7 +28,7 @@ Item {
         Row {
             id: row
             anchors.centerIn: parent
-            spacing: 4
+            spacing: 10
             enabled: controls.lit
 
             component WindowBtn: Rectangle {

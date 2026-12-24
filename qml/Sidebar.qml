@@ -9,6 +9,7 @@ Rectangle {
     readonly property alias pointer: hover.hovered
     signal newTabRequested()
     property var foldersExpanded: ({})
+    property string currentUrl: ""
     width: 256
     color: browser.side
     HoverHandler { id: hover; onHoveredChanged: bar.pointerChanged() }
@@ -27,9 +28,25 @@ Rectangle {
         const host = hostOf(u)
         return host ? "https://icons.duckduckgo.com/ip3/" + host + ".ico" : ""
     }
+    function domainOf(u) {
+        const host = hostOf(u)
+        return host ? host.replace(/^www\./i, "") : ""
+    }
+    function displayUrl(u) {
+        const d = /^https?:\/\//i.test(u || "") ? domainOf(u) : ""
+        return d !== "" ? d : (u || "")
+    }
+    function copyText(t) {
+        if (t === "") return
+        clipboardHelper.text = t
+        clipboardHelper.selectAll()
+        clipboardHelper.copy()
+    }
+    TextEdit { id: clipboardHelper; visible: false }
     function syncAddress() {
+        bar.currentUrl = bar.browser.view ? bar.browser.view.url.toString() : ""
         if (!address.activeFocus)
-            address.text = bar.browser.view ? bar.browser.view.url.toString() : ""
+            address.text = bar.displayUrl(bar.currentUrl)
     }
     Connections { target: bar.browser; function onViewChanged() { bar.syncAddress() } }
     Connections { target: bar.browser.view; function onUrlChanged() { bar.syncAddress() } }
@@ -207,27 +224,58 @@ Rectangle {
         }
 
         // Champ d'adresse / recherche
-        TextField {
-            id: address
+        Item {
             Layout.fillWidth: true
             implicitHeight: 34
-            leftPadding: 10; rightPadding: 10
-            placeholderText: "Rechercher ou saisir une adresse"
-            placeholderTextColor: bar.browser.dim
-            color: bar.browser.fg
-            selectByMouse: true
-            font.pixelSize: 13
-            background: Rectangle {
-                color: bar.browser.pop
-                radius: 8
-                border.color: address.activeFocus ? bar.browser.hi : "transparent"
-                border.width: 1
+
+            TextField {
+                id: address
+                anchors.fill: parent
+                leftPadding: 36; rightPadding: 36
+                horizontalAlignment: TextInput.AlignHCenter
+                placeholderText: "Rechercher ou saisir une adresse"
+                placeholderTextColor: bar.browser.dim
+                color: bar.browser.fg
+                selectByMouse: true
+                font.pixelSize: 13
+                background: Rectangle {
+                    color: bar.browser.pop
+                    radius: 8
+                    border.color: address.activeFocus ? bar.browser.hi : "transparent"
+                    border.width: 1
+                }
+                onActiveFocusChanged: {
+                    if (activeFocus) {
+                        text = bar.currentUrl
+                        selectAll()
+                    } else {
+                        bar.syncAddress()
+                    }
+                }
+                onAccepted: {
+                    if (text.trim() !== "") bar.browser.go(text, false)
+                    focus = false
+                }
+                onEditingFinished: bar.syncAddress()
             }
-            onAccepted: {
-                if (text.trim() !== "") bar.browser.go(text, false)
-                focus = false
+
+            Btn {
+                anchors.left: parent.left
+                anchors.leftMargin: 4
+                anchors.verticalCenter: parent.verticalCenter
+                implicitWidth: 26; implicitHeight: 26
+                icon: "edit-copy-symbolic"
+                tip: "Copier le lien"
+                onClicked: bar.copyText(bar.currentUrl)
             }
-            onEditingFinished: bar.syncAddress()
+
+            Btn {
+                anchors.right: parent.right
+                anchors.rightMargin: 4
+                anchors.verticalCenter: parent.verticalCenter
+                implicitWidth: 26; implicitHeight: 26
+                icon: "view-more-symbolic"
+            }
         }
 
         // Grille des favoris
@@ -481,8 +529,8 @@ Rectangle {
         RowLayout {
             Layout.fillWidth: true; spacing: 4
             Btn {
-                label: "⧉"
-                tip: bar.browser.showTabs ? "Masquer la liste des onglets" : "Afficher la liste des onglets"
+                icon: "user-home-symbolic"
+                tip: "Librairie"
                 active: bar.browser.showTabs
                 onClicked: bar.browser.showTabs = !bar.browser.showTabs
             }
@@ -505,7 +553,11 @@ Rectangle {
                     }
                 }
             }
-            Btn { label: "+"; tip: "Nouvel onglet"; onClicked: bar.newTabRequested() }
+            Btn { 
+                icon: "tab-new-symbolic"; 
+                tip: "Nouvel onglet"; 
+                onClicked: bar.newTabRequested() 
+            }
         }
     }
 
