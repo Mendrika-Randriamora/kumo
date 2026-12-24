@@ -8,7 +8,6 @@ Rectangle {
     required property var browser
     readonly property alias pointer: hover.hovered
     signal newTabRequested()
-    property bool showTabs: true
     property var foldersExpanded: ({})
     width: 256
     color: browser.side
@@ -424,7 +423,7 @@ Rectangle {
 
                 // Liste des onglets
                 ColumnLayout {
-                    visible: bar.showTabs
+                    visible: bar.browser.showTabs
                     Layout.fillWidth: true
                     spacing: 4
 
@@ -483,9 +482,9 @@ Rectangle {
             Layout.fillWidth: true; spacing: 4
             Btn {
                 label: "⧉"
-                tip: bar.showTabs ? "Masquer la liste des onglets" : "Afficher la liste des onglets"
-                active: bar.showTabs
-                onClicked: bar.showTabs = !bar.showTabs
+                tip: bar.browser.showTabs ? "Masquer la liste des onglets" : "Afficher la liste des onglets"
+                active: bar.browser.showTabs
+                onClicked: bar.browser.showTabs = !bar.browser.showTabs
             }
             Item {
                 Layout.fillWidth: true; implicitHeight: 24
@@ -594,6 +593,11 @@ Rectangle {
                 label: "Nouvel onglet"
                 shortcut: "Ctrl+T"
                 onClicked: { appMenu.close(); bar.newTabRequested() }
+            }
+            MenuRow {
+                label: "Paramètres"
+                shortcut: "Ctrl+,"
+                onClicked: { appMenu.close(); bar.browser.go("kumo://settings", false) }
             }
             MenuRow {
                 label: "Quitter"

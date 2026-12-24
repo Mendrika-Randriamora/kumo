@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Window
 import QtWebEngine
+import "settings"
 
 Window {
     id: root
@@ -9,7 +10,11 @@ Window {
     title: view ? view.title : "Kumo"
     color: bg
 
-    readonly property bool dark: Qt.styleHints.colorScheme === Qt.Dark
+    SettingsStore { id: settingsStore }
+    readonly property var settings: settingsStore
+    readonly property bool dark: settings.theme === "dark"
+        || (settings.theme === "system" && Qt.styleHints.colorScheme === Qt.Dark)
+    readonly property color accent: dark ? "#78aeed" : "#3584e4"
     readonly property color bg: dark ? "#222226" : "#fafafb"
     readonly property color side: dark ? "#2e2e32" : "#ebebed"
     readonly property color pop: dark ? "#36363a" : "#ffffff"
@@ -20,8 +25,17 @@ Window {
     property int current: -1
     property var view: null
     property bool pinned: false
+    property bool showTabs: true
     property bool hovered: false
     readonly property alias tabs: tabModel
+
+    onPinnedChanged: if (settings.pinned !== pinned) settings.pinned = pinned
+    onShowTabsChanged: if (settings.showTabs !== showTabs) settings.showTabs = showTabs
+    Connections {
+        target: settingsStore
+        function onPinnedChanged() { if (root.pinned !== settingsStore.pinned) root.pinned = settingsStore.pinned }
+        function onShowTabsChanged() { if (root.showTabs !== settingsStore.showTabs) root.showTabs = settingsStore.showTabs }
+    }
 
     function sync() { view = current >= 0 ? views.itemAt(current) : null }
     onCurrentChanged: sync()
@@ -43,7 +57,7 @@ Window {
         if (/^[a-z]+:\/\//i.test(t)) return t
         if (/^localhost(:\d+)?(\/\S*)?$/.test(t)) return "http://" + t
         if (/^(\d{1,3}(\.\d{1,3}){3}|[^\s\/]+\.[a-z]{2,})(:\d+)?(\/\S*)?$/i.test(t)) return "https://" + t
-        return "https://www.google.com/search?q=" + encodeURIComponent(t)
+        return settings.searchUrl(t)
     }
     function go(text, inNewTab) {
         if (inNewTab || !view) newTab(resolve(text))
@@ -53,7 +67,8 @@ Window {
     ListModel { id: tabModel }
     ListModel { id: historyModel }
     readonly property alias history: historyModel
-    WebEngineProfile { id: webProfile; storageName: "kumo"; offTheRecord: false }
+    property var webProfile: null
+    WebEngineProfilePrototype { id: webProfilePrototype; storageName: "kumo" }
 
     function recordHistory(u) {
         if (!/^https?:\/\//i.test(u)) return
@@ -76,14 +91,14 @@ Window {
             model: tabModel
             onItemAdded: root.sync()
             onItemRemoved: root.sync()
-            delegate: WebEngineView {
+            delegate: BrowserTab {
                 required property int index
                 required property string startUrl
                 anchors.fill: parent
                 visible: index === root.current
+                browser: root
                 profile: webProfile
-                backgroundColor: root.bg
-                Component.onCompleted: if (startUrl !== "") url = startUrl
+                url: startUrl
                 onUrlChanged: {
                     tabModel.setProperty(index, "url", url.toString())
                     root.recordHistory(url.toString())
@@ -92,10 +107,11 @@ Window {
                     tabModel.setProperty(index, "title", title)
                     root.updateHistoryTitle(url.toString(), title)
                 }
-                onIconChanged: tabModel.setProperty(index, "icon", icon.toString())
+                onIconChanged: tabModel.setProperty(index, "icon", icon)
                 onNewWindowRequested: request => {
                     root.newTab("")
-                    request.openIn(views.itemAt(root.current))
+                    const v = views.itemAt(root.current)
+                    if (v) v.openRequest(request)
                 }
                 onWindowCloseRequested: root.closeTab(index)
             }
@@ -133,6 +149,7 @@ Window {
     Shortcut { sequence: "Ctrl+L"; onActivated: palette.show(false) }
     Shortcut { sequence: "Ctrl+W"; onActivated: root.closeTab(root.current) }
     Shortcut { sequence: "Ctrl+S"; onActivated: root.pinned = !root.pinned }
+    Shortcut { sequence: "Ctrl+,"; onActivated: root.go("kumo://settings", false) }
     Shortcut { sequence: "Ctrl+Tab"; onActivated: if (tabModel.count) root.current = (root.current + 1) % tabModel.count }
     Shortcut { sequence: "Alt+Left"; onActivated: if (root.view) root.view.goBack() }
     Shortcut { sequence: "Alt+Right"; onActivated: if (root.view) root.view.goForward() }
@@ -141,5 +158,10 @@ Window {
     Shortcut { sequence: "F11"; onActivated: root.visibility === Window.Maximized ? root.showNormal() : root.showMaximized() }
     Shortcut { sequence: "Ctrl+Q"; onActivated: Qt.quit() }
 
-    Component.onCompleted: newTab("https://www.google.com")
+    Component.onCompleted: {
+        webProfile = webProfilePrototype.instance()
+        pinned = settings.pinned
+        showTabs = settings.showTabs
+        newTab(settings.homePage)
+    }
 }
