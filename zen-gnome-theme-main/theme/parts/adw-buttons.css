@@ -1,0 +1,156 @@
+@namespace xul "http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul";
+
+/* ==========================================================================
+   Override vars
+   ========================================================================== */
+:root {
+  --toolbarbutton-border-radius: var(--gnome-button-radius) !important;
+  --toolbarbutton-background-color-hover: var(--gnome-hover-color) !important;
+  --toolbarbutton-background-color-active: var(--gnome-active-color) !important;
+  --button-border-radius: var(--gnome-button-radius) !important;
+  --button-background-color: var(--gnome-button-background) !important;
+  --button-background-color-hover: var(--gnome-button-hover-background) !important;
+  --button-background-color-active: var(--gnome-button-active-background) !important;
+  --button-background-color-ghost-hover: var(--gnome-hover-color) !important;
+  --button-background-color-ghost-active: var(--gnome-active-color) !important;
+  --in-content-primary-button-background: var(--gnome-button-suggested-background) !important;
+  --in-content-primary-button-background-hover: color-mix(in srgb,
+  var(--in-content-primary-button-background) 95%,
+  #FFF) !important;
+  --in-content-primary-button-background-active: color-mix(in srgb,
+  var(--in-content-primary-button-background) 90%,
+  #FFF) !important;
+  --in-content-primary-button-text-color: var(--gnome-menu-color) !important;
+}
+
+/* ==========================================================================
+   Buttons
+   ========================================================================== */
+toolbarbutton {
+  --toolbarbutton-border-radius: var(--gnome-button-radius) !important;
+  &:active, &:active:hover {
+    scale: none !important;
+    transform: none !important;
+  }
+}
+button {
+  --panel-item-button-border-radius: var(--gnome-button-radius) !important;
+  &:hover {
+    --select-background-color: var(--gnome-button-hover-background) !important;
+  }
+  &:active {
+    --select-background-color: var(--gnome-button-active-background) !important;
+  }
+  &:active,
+  &:active:hover {
+    scale: none !important;
+    transform: none !important;
+  }
+}
+.select {
+  min-height: var(--gnome-button-size) !important;
+  &:hover {
+    --select-background-color: var(--gnome-button-hover-background) !important;
+  }
+}
+.panel-footer {
+  gap: 12px !important;
+  button,
+  moz-button {
+    flex: 1 !important;
+    margin: 0 !important;
+    border: none !important;
+  }
+}
+#chevron-button {
+  height: auto !important;
+}
+.toolbarbutton-1:not(#tabs-newtab-button) {
+  --toolbarbutton-padding-inner: 8px !important;
+}
+
+/* ==========================================================================
+   Fix button glitches
+   ========================================================================== */
+#identity-icon-box {
+  background-color: transparent !important;
+}
+#tabs-newtab-button {
+  --toolbarbutton-border-radius: 0 !important;
+  &:active {
+    background-color: var(--gnome-active-color) !important;
+  }
+  /* Remove this fix once the upstream icon set includes this icon */
+  #navigator-toolbox:not([zen-sidebar-expanded="true"]) & image {
+    width: var(--toolbarbutton-icon-size) !important;
+    background-color: transparent !important;
+  }
+}
+.zen-current-workspace-indicator.zen-drop-target toolbarbutton {
+  --border-radius-medium: 12px !important;
+}
+#appMenu-zoom-controls {
+  --uc-arrowpanel-menuitem-margin-block: -2px !important;
+}
+#appMenu-zoomReset-button2 .toolbarbutton-text,
+#appMenu-zoom-controls #appMenu-fullscreen-button2 image {
+  background-color: transparent !important;
+}
+#appMenu-zoomReset-button2 {
+  width: 60px !important;
+}
+#appMenu-fullscreen-button2 {
+  --border-radius-xsmall: 0 !important;
+}
+.downloadButton {
+  min-width: var(--gnome-button-size) !important;
+  &:hover:not(:active) {
+    border: none !important;
+  }
+}
+.zen-glance-sidebar-container toolbarbutton {
+  background-color: color-mix(in srgb, var(--gnome-menu-color) 10%, var(--gnome-menu-background)) !important;
+  box-shadow: var(--gnome-menu-shadow) !important;
+  &:hover {
+    background-color: color-mix(in srgb, var(--gnome-menu-color) 15%, var(--gnome-menu-background)) !important;
+    scale: none !important;
+  }
+  &:active:hover {
+    background-color: color-mix(in srgb, var(--gnome-menu-color) 30%, var(--gnome-menu-background)) !important;
+  }
+}
+
+/* ==========================================================================
+   Combined buttons - Adapted from firefox-gnome-theme
+   ========================================================================== */
+#appMenu-popup .toolbaritem-combined-buttons toolbarbutton,
+#context-navigation menuitem {
+  background-color: var(--gnome-button-background) !important;
+  color: var(--gnome-window-color) !important;
+  font-weight: bold !important;
+  justify-content: center !important;
+  min-height: var(--gnome-button-size) !important;
+  min-width: var(--gnome-button-size) !important;
+  &:not([disabled]) {
+    &:hover {
+      background-color: var(--gnome-button-hover-background) !important;
+    }
+    &:active {
+      background-color: var(--gnome-button-active-background) !important;
+    }
+  }
+  &[disabled] {
+    opacity: 0.5 !important;
+  }
+}
+#appMenu-popup .toolbaritem-combined-buttons:not(.unified-extensions-item) toolbarbutton:not(:last-of-type):not(#appMenu-zoomEnlarge-button),
+#context-navigation menuitem:not(:last-of-type) {
+  border-start-end-radius: 0 !important;
+  border-end-end-radius: 0 !important;
+}
+#appMenu-popup .toolbaritem-combined-buttons:not(.unified-extensions-item) toolbarbutton:not(:first-of-type):not(#appMenu-fullscreen-button),
+#context-navigation menuitem:not(:first-of-type) {
+  border-end-start-radius: 0 !important;
+  border-start-start-radius: 0 !important;
+  margin-inline-start: 0 !important;
+}

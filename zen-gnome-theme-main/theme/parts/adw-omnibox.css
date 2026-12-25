@@ -1,0 +1,217 @@
+@namespace xul "http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul";
+
+/* ==========================================================================
+   Override vars
+   ========================================================================== */
+:root {
+  --urlbar-box-background-color: var(--gnome-selected-color) !important;
+  --urlbar-box-background-color-hover: var(--gnome-selected-hover-color) !important;
+  --urlbar-box-background-color-active: var(--gnome-selected-active-color) !important;
+}
+
+/* ==========================================================================
+   URL bar
+   ========================================================================== */
+.urlbar-input {
+  &,
+  &[aria-expanded="false"] {
+    text-align: center !important;
+  }
+  &[aria-expanded="true"] {
+    text-align: match-parent !important;
+  }
+}
+.urlbar-background {
+  #urlbar:not([breakout-extend]):hover & {
+    background-color: var(--gnome-selected-color) !important;
+  }
+  :root[zen-has-empty-tab="true"] #urlbar:not([breakout-extend]):hover & {
+    background-color: var(--gnome-selected-hover-color) !important;
+  }
+  #urlbar:not([breakout-extend]) &:-moz-window-inactive {
+    opacity: 0.7 !important;
+  }
+  :root:not([zen-single-toolbar="true"]) #urlbar:not([breakout-extend]) & {
+    margin: 0 !important;
+  }
+}
+/* --------------------------------------------------------------------------
+   Buttons
+   -------------------------------------------------------------------------- */
+:root:not([zen-has-empty-tab="true"]) #urlbar:not([breakout-extend]) .urlbar-input-container {
+  --urlbar-icon-border-radius: 0 !important;
+  align-items: stretch !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  .unified-extensions-item,
+  .toolbarbutton-badge-stack,
+  .unified-extensions-item-row-wrapper,
+  .identity-box-button,
+  .urlbar-page-action,
+  .notification-anchor-icon,
+  #urlbar-zoom-button,
+  #zen-little-window-container {
+    justify-content: center !important;
+    align-content: center !important;
+    margin: 0 !important;
+    height: auto !important;
+    min-height: 100% !important;
+    min-width: var(--gnome-button-size) !important;
+    border-radius: 0 !important;
+    background-color: transparent !important;
+    &:hover {
+      background-color: var(--gnome-button-hover-background) !important;
+    }
+    &:active {
+      background-color: var(--gnome-button-active-background) !important;
+    }
+    &:active:hover {
+      transform: none !important;
+    }
+  }
+  .urlbar-input,
+  #urlbar-zoom-button {
+    padding-inline: var(--gnome-menu-padding) !important;
+    color: var(--gnome-menu-color) !important;
+  }
+  #zen-little-window-container {
+    background-color: var(--gnome-button-background) !important;
+  }
+  #zen-copy-url-button {
+    order: -1 !important;
+  }
+  .urlbar-input-box {
+    margin: 0 !important;
+    &:hover {
+      background-color: color-mix(in srgb, var(--gnome-button-hover-background), transparent 40%) !important;
+    }
+    &:active {
+      background-color: color-mix(in srgb, var(--gnome-button-active-background), transparent 40%) !important;
+    }
+  }
+  #urlbar-zoom-button {
+    order: -1 !important;
+    font-weight: 500 !important;
+    opacity: 0.6 !important;
+    animation: none !important;
+  }
+  #identity-box {
+    height: auto !important;
+  }
+  #translations-button-locale {
+    display: none !important;
+  }
+  .notification-anchor-icon {
+    padding: 9px !important;
+  }
+}
+:root[zen-has-empty-tab="true"] #urlbar:not([breakout-extend]) .urlbar-input-container {
+  .urlbar-input-box {
+    position: absolute !important;
+    margin-inline: 0 !important;
+    width: 100% !important;
+  }
+  .unified-extensions-item {
+    display: none !important;
+  }
+}
+
+/* ==========================================================================
+   Floating URL bar
+   ========================================================================== */
+#urlbar[breakout-extend] {
+  --urlbarview-separator-color: var(--gnome-menu-separator-color) !important;
+  .urlbar-background {
+    outline: none !important;
+    border-radius: var(--gnome-dialog-radius) !important;
+    background-color: var(--gnome-menu-background) !important;
+    box-shadow: var(--gnome-menu-shadow), var(--gnome-menu-shadow) !important;
+  }
+  &::before {
+    animation: none !important;
+  }
+  :root[zen-no-padding="true"]:not([zen-single-toolbar="true"],
+  [zen-floating-urlbar="true"]) & {
+    margin-top: 6px !important;
+  }
+}
+/* --------------------------------------------------------------------------
+   URL bar results
+   -------------------------------------------------------------------------- */
+.urlbarView-row {
+  --link-color: color-mix(in srgb, var(--gnome-menu-color), transparent 40%) !important;
+  --zen-urlbar-view-url-color: var(--link-color) !important;
+  --urlbarview-text-color-action: var(--link-color) !important;
+  height: 45px !important;
+  border-radius: var(--gnome-popover-radius) !important;
+  color: var(--gnome-menu-color) !important;
+  &:hover {
+    background-color: var(--gnome-hover-color) !important;
+    &:is([type="search"],[type="url"]) .urlbarView-action {
+      color: var(--link-color) !important;
+    }
+  }
+  &[selected] {
+    --zen-selected-bg: var(--gnome-active-color) !important;
+    --zen-selected-color: var(--gnome-menu-color) !important;
+    background-color: var(--gnome-active-color) !important;
+    &:where([type="switchtab"],
+    [type="dynamic"],
+    [type^="history"],
+    [type^="autofill_"],
+    [type="top_site"],
+    [type="bookmark"]) .urlbarView-favicon,
+    .urlbarView-shortcutContent {
+      background-color: var(--gnome-trough-background) !important;
+      color: var(--gnome-menu-color) !important;
+    }
+    & * {
+      color: var(--gnome-menu-color) !important;
+    }
+    .urlbarView-title-separator::before,
+    .urlbarView-url,
+    .urlbarView-url strong,
+    &:is([type="search"],[type="url"]) .urlbarView-action {
+      color: var(--gnome-accent) !important;
+    }
+  }
+  .urlbarView-favicon {
+    border-radius: var(--gnome-button-radius) !important;
+  }
+}
+/* --------------------------------------------------------------------------
+   Action badges
+   -------------------------------------------------------------------------- */
+#urlbar-search-mode-indicator,
+#zen-site-search-hint kbd {
+  border-radius: 99px !important;
+  box-shadow: none !important;
+}
+#urlbar-results {
+  .urlbarView-row[has-action]:is([type="switchtab"],
+  [type="remotetab"],
+  [type="clipboard"]) .urlbarView-action,
+  .urlbarView-prettyName,
+  .urlbarView-shortcutContent {
+    margin-right: 0 !important;
+    border-radius: 99px !important;
+    background-color: var(--gnome-trough-background) !important;
+    font-size: 13px !important;
+    scale: none !important;
+    opacity: 1 !important;
+    &::after {
+      display: none !important;
+    }
+  }
+  .urlbarView-button-result-menu {
+    margin-inline: 0 8px !important;
+    background-color: var(--gnome-button-background) !important;
+    color: var(--gnome-menu-color) !important;
+    &:hover {
+      background-color: var(--gnome-button-hover-background) !important;
+    }
+    &:active {
+      background-color: var(--gnome-button-active-background) !important;
+    }
+  }
+}

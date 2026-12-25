@@ -1,0 +1,94 @@
+@namespace xul "http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul";
+
+/* ==========================================================================
+   Override vars
+   ========================================================================== */
+:root {
+  --inactive-window-transition: var(--gnome-animation-time) !important;
+}
+
+/* ==========================================================================
+   Background
+   ========================================================================== */
+toolbarbutton:not(.subviewbutton),
+toolbarbutton::before,
+.toolbarbutton-icon,
+.toolbarbutton-badge-stack,
+menulist,
+button:not(.dialog-button-box button),
+.button-background,
+#appMenu-popup .toolbaritem-combined-buttons toolbarbutton,
+#context-navigation menuitem,
+#urlbar:not([breakout-extend]) .urlbar-background,
+#urlbar:not([breakout-extend]) .urlbar-input-box,
+#zen-little-window-open-in-space,
+#zen-little-window-container,
+#zen-little-window-open-button,
+.zen-workspace-scroll-to-tab,
+.notification-anchor-icon,
+.urlbarView-button,
+.dialog-button-box button:hover,
+.dialog-button-box button:active,
+.close-icon,
+.reset-icon,
+.control-button,
+.zen-interactive-button,
+.zen-library-tab::before,
+.zen-library-space-header::before,
+.zen-library-media-preview-open label,
+.zen-swipe-add-space-progress-badge,
+.mod-button {
+  transition: background var(--gnome-animation-time) !important;
+}
+.urlbarView-row,
+.urlbarView-favicon,
+.urlbarView-title-separator::before,
+.urlbarView-url,
+.tabbrowser-tab .tab-background,
+.tab-group-label-container::before,
+.tab-group-container {
+  transition: background var(--gnome-tab-animation-time) !important;
+}
+
+/* ==========================================================================
+   Filter
+   ========================================================================== */
+#zen-essentials .tabbrowser-tab[visuallyselected] .tab-background::after {
+  transition: filter var(--gnome-tab-animation-time) !important;
+}
+
+/* ==========================================================================
+   Opacity
+   ========================================================================== */
+toolbarbutton:not(.zen-glance-sidebar-container toolbarbutton):-moz-window-inactive,
+input::-moz-search-clear-button,
+.zen-media-pip-button {
+  transition: opacity var(--gnome-animation-time) !important;
+}
+
+/* ==========================================================================
+   Fill opacity
+   ========================================================================== */
+#zen-workspaces-button toolbarbutton .zen-workspace-icon {
+  transition: fill-opacity var(--gnome-animation-time) !important;
+}
+
+/* ==========================================================================
+   Scale
+   ========================================================================== */
+#zen-workspaces-button toolbarbutton .zen-workspace-icon[no-icon="true"],
+#controls #scrubber::-moz-range-thumb {
+  transition: scale var(--gnome-animation-time) !important;
+}
+
+/* ==========================================================================
+   Multiple
+   ========================================================================== */
+.tab-icon-overlay,
+#zen-copy-url-button,
+.unified-extensions-item,
+#zen-site-data-icon-button,
+#urlbar-zoom-button,
+#page-action-buttons .urlbar-page-action {
+  transition: opacity var(--gnome-animation-time), background var(--gnome-animation-time) !important;
+}

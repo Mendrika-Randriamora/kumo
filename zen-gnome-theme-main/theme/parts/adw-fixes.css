@@ -1,0 +1,117 @@
+@namespace xul "http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul";
+
+/* Temporary fixes for active UI issues. Safe to delete once resolved upstream. */
+
+/* ==========================================================================
+   Omnibox
+   ========================================================================== */
+/* Fix search icon alignment */
+:root:not([zen-single-toolbar="true"]) #identity-icon-box {
+  padding-left: 12px !important;
+}
+
+/* ==========================================================================
+   Sidebar
+   ========================================================================== */
+/* Resolve visual glitch when visuallyselected and pending coexist */
+.tabbrowser-tab[zen-essential="true"] {
+  &[visuallyselected][pending="true"] .tab-background::after {
+    background: var(--gnome-selected-color) !important;
+    filter: none !important;
+  }
+  &[visuallyselected][pending="true"]:hover .tab-background::after {
+    background: var(--gnome-selected-hover-color) !important;
+    filter: none !important;
+  }
+  &[visuallyselected][pending="true"]:active .tab-background::after {
+    background: var(--gnome-selected-active-color) !important;
+    filter: none !important;
+  }
+}
+.tabbrowser-tab:not([zen-essential="true"]) {
+  &[visuallyselected][pending="true"] .tab-background {
+    background: transparent !important;
+  }
+  &[visuallyselected][pending="true"]:hover .tab-background {
+    background: var(--gnome-hover-color) !important;
+  }
+  &[visuallyselected][pending="true"]:active .tab-background {
+    background: var(--gnome-active-color) !important;
+  }
+}
+
+/* ==========================================================================
+   Toolbar
+   ========================================================================== */
+/* Add missing top margin to multiple toolbars in compact mode */
+:root:not([zen-single-toolbar="true"]):has([zen-compact-mode="true"]) {
+  &[zen-has-bookmarks] {
+    --zen-toolbar-height-with-bookmarks: calc(var(--zen-toolbar-height) + 40px) !important;
+  }
+  #titlebar {
+    padding-top: 6px !important;
+  }
+}
+/* Fix alignment for zoom button label */
+#zoom-reset-button label {
+  padding-top: 1px !important;
+}
+
+/* ==========================================================================
+   Main menu
+   ========================================================================== */
+/* Hide firefox promotional banners */
+moz-promo {
+  display: none !important;
+}
+/* Add missing spacing for separator before zoom item */
+#appMenu-find-button2 {
+  margin-bottom: var(--gnome-menu-padding) !important;
+}
+#appMenu-zoom-controls {
+  padding-top: 10px !important;
+/* Fix Zoom label alignment */
+  margin-left: 2px !important;
+}
+/* Remove unnecessary left padding for items without icons */
+#PanelUI-fxa-menu-account-signout-button,
+#PanelUI-fxa-menu-devices-list toolbarbutton[closemenu="none"],
+#PanelUI-fxa-menu-devices-list toolbarbutton[data-l10n-id="fxa-menu-device-send-current-page"],
+#PanelUI-fxa-menu-secure-sync-subpanel,
+#appmenu-developer-tools-view,
+#PanelUI-helpItems {
+  .toolbarbutton-text {
+    padding-left: 0 !important;
+  }
+}
+
+/* ==========================================================================
+   Folder tabs popup
+   ========================================================================== */
+/* Add missing item background padding */
+#zen-folder-tabs-popup .folders-tabs-list-item-content {
+  padding-block: 4px !important;
+  margin-block: 0 !important;
+}
+
+/* ==========================================================================
+   Panel
+   ========================================================================== */
+/* Fix excessive height issue */
+.PanelUI-subView:not(#appMenu-mainView) {
+  max-height: 600px !important;
+}
+
+/* ==========================================================================
+   Download panel
+   ========================================================================== */
+/* Add missing padding before TypeIcon */
+#downloadsPanel {
+  .downloadMainArea, #emptyDownloads {
+    margin-left: 3px !important;
+  }
+/* Fix excessive left and right padding on separators */
+  toolbarseparator {
+    padding-inline: 1px !important;
+  }
+}

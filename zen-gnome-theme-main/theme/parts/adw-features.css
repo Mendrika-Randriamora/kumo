@@ -1,0 +1,502 @@
+@namespace xul "http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul";
+
+/* ==========================================================================
+   Emojis picker
+   ========================================================================== */
+#PanelUI-zen-emojis-picker {
+  zoom: 1.2 !important;
+  toolbarbutton {
+    border-radius: 6px !important;
+    &:hover {
+      background-color: var(--gnome-hover-color) !important;
+    }
+    &:active {
+      background-color: var(--gnome-active-color) !important;
+    }
+  }
+}
+#PanelUI-zen-emojis-picker-none {
+  scale: 0.9 !important;
+}
+#PanelUI-zen-emojis-picker-search {
+  zoom: 0.9 !important;
+}
+
+/* ==========================================================================
+   Site data popup
+   ========================================================================== */
+#zen-unified-site-data-panel {
+  margin: 0 -18px !important;
+  #zen-site-data-header toolbarbutton,
+  #zen-site-data-addons toolbaritem,
+  #zen-site-data-addons vbox > toolbarbutton,
+  #zen-site-data-footer toolbarbutton {
+    border-radius: var(--gnome-button-radius) !important;
+    background-color: var(--gnome-button-background) !important;
+    transform: none !important;
+    &:hover {
+      background-color: var(--gnome-button-hover-background) !important;
+    }
+    &:active {
+      background-color: var(--gnome-button-active-background) !important;
+    }
+    &:disabled {
+      opacity: 0.5 !important;
+    }
+  }
+  .permission-popup-boost-item toolbarbutton,
+  .permission-popup-permission-item toolbarbutton {
+    &::before {
+      background-color: var(--gnome-button-background) !important;
+      opacity: 1 !important;
+      transform: none !important;
+    }
+    &:hover::before {
+      background-color: var(--gnome-button-hover-background) !important;
+    }
+    &:active::before {
+      background-color: var(--gnome-button-active-background) !important;
+    }
+  }
+  #zen-site-data-header toolbarbutton.active,
+  .permission-popup-boost-item[state="enabled"] toolbarbutton,
+  .permission-popup-permission-item[state="allow"] toolbarbutton {
+    &::before {
+      background-color: var(--gnome-accent-bg) !important;
+    }
+    &:hover::before {
+      background-color: color-mix(in srgb, var(--gnome-menu-color) 15%, var(--gnome-accent-bg)) !important;
+    }
+    &:active::before {
+      background-color: color-mix(in srgb, var(--gnome-menu-color) 30%, var(--gnome-accent-bg)) !important;
+    }
+  }
+  /* Header */
+  #zen-site-data-header toolbarbutton {
+    fill: var(--gnome-toolbar-icon-fill) !important;
+    &::before {
+      border-radius: var(--gnome-button-radius) !important;
+      background-color: transparent !important;
+      transform: none !important;
+    }
+  }
+  /* Extensions */
+  #zen-site-data-new-addon-button {
+    opacity: 0.5 !important;
+  }
+  /* Footer */
+  #zen-site-data-footer {
+    #zen-site-data-security-info > * {
+      opacity: 1 !important;
+    }
+    #zen-site-data-actions {
+      border-radius: 99px !important;
+    }
+  }
+}
+
+/* ==========================================================================
+   Library
+   ========================================================================== */
+zen-library {
+  --zen-library-pill-bg: var(--gnome-button-background) !important;
+  --zen-library-pill-hover-bg: var(--gnome-button-hover-background) !important;
+  --zen-library-radius: var(--gnome-button-radius) !important;
+  color: var(--gnome-menu-color) !important;
+}
+/* --------------------------------------------------------------------------
+   Button
+   -------------------------------------------------------------------------- */
+#library-button-badge:not([downloading]) {
+  opacity: 0 !important;
+  transition: opacity var(--gnome-animation-time) 2s !important;
+}
+.zen-library-download-badge {
+  &[downloading]::after {
+    fill: var(--gnome-menu-color) !important;
+  }
+  .zen-library-download-progress {
+    --thickness: 6px !important;
+    .zen-library-download-progress-track {
+      stroke: light-dark(var(--gnome-trough-background), var(--gnome-accent-bg)) !important;
+    }
+    .zen-library-download-progress-arc {
+      stroke: var(--gnome-accent) !important;
+    }
+  }
+}
+.zen-library-download-list-download {
+  border-radius: var(--gnome-card-radius) !important;
+}
+/* --------------------------------------------------------------------------
+   Sidebar
+   -------------------------------------------------------------------------- */
+#zen-library-side {
+  background-image: none !important;
+  background-color: var(--gnome-secondary-sidebar-background) !important;
+  box-shadow: none !important;
+}
+.zen-library-tab-icon-image,
+.empty-state-icon-image {
+  --stroke: var(--gnome-accent) !important;
+  --fill: var(--gnome-selection-bg) !important;
+}
+.zen-library-tab {
+  &::before {
+    border-radius: var(--gnome-dialog-radius) !important;
+  }
+  &:hover::before {
+    background-color: var(--gnome-hover-color) !important;
+  }
+  &:active::before {
+    background-color: var(--gnome-active-color) !important;
+  }
+  &:hover:active::before {
+    background-color: var(--gnome-active-color) !important;
+    transform: none !important;
+  }
+  &[active]::before {
+    background-color: var(--gnome-selected-color) !important;
+  }
+}
+/* --------------------------------------------------------------------------
+   Search
+   -------------------------------------------------------------------------- */
+.zen-library-search-top {
+  .zen-library-search-box {
+    height: var(--gnome-button-size) !important;
+  }
+  .zen-library-filter-button {
+    padding: 9px !important;
+    height: var(--gnome-button-size) !important;
+    width: var(--gnome-button-size) !important;
+    span {
+      display: none !important;
+    }
+  }
+  .zen-library-filter-done {
+    display: flex !important;
+    align-items: center !important;
+    height: var(--gnome-button-size) !important;
+  }
+  .zen-library-filter-chip {
+    height: var(--gnome-button-size) !important;
+    font-weight: bold !important;
+    &[active] {
+      background-color: var(--gnome-button-checked-background) !important;
+      color: var(--gnome-accent) !important;
+    }
+  }
+}
+/* --------------------------------------------------------------------------
+   Row
+   -------------------------------------------------------------------------- */
+.zen-library-row {
+  border-radius: var(--gnome-card-radius) !important;
+  .zen-library-row-actions .toolbarbutton-icon {
+    border-radius: 99px !important;
+    overflow: visible !important;
+  }
+}
+/* --------------------------------------------------------------------------
+   Media
+   -------------------------------------------------------------------------- */
+.zen-library-media-grid {
+  gap: 0 !important;
+  .zen-library-media-item {
+    background-color: transparent !important;
+    &:hover {
+      background-color: var(--gnome-hover-color) !important;
+      scale: none !important;
+    }
+    &:active {
+      background-color: var(--gnome-active-color) !important;
+    }
+  }
+}
+.zen-library-media-preview-panel {
+  .zen-library-media-preview-header {
+    padding: var(--gnome-toolbar-padding) !important;
+    > toolbarbutton:not(.toolbarbutton-1.close) {
+      .toolbarbutton-icon {
+        padding: 9px !important;
+        height: var(--gnome-button-size) !important;
+        width: var(--gnome-button-size) !important;
+      }
+    }
+    .zen-library-media-preview-open {
+      label {
+        padding-inline: 9px !important;
+        padding-bottom: calc(var(--toolbarbutton-padding-inner) - 1px) !important;
+        background-color: var(--gnome-button-background) !important;
+      }
+      &:hover label {
+        background-color: var(--gnome-button-hover-background) !important;
+      }
+      &:active label {
+        background-color: var(--gnome-button-active-background) !important;
+      }
+    }
+    .toolbarbutton-1.close {
+      order: 99 !important;
+      img {
+        scale: 0.9 !important;
+        border-radius: 99px !important;
+        background-color: var(--gnome-button-background) !important;
+        &:hover {
+          background-color: var(--gnome-button-hover-background) !important;
+        }
+        &:active {
+          background-color: var(--gnome-button-active-background) !important;
+        }
+      }
+    }
+  }
+}
+/* --------------------------------------------------------------------------
+   Boosts
+   -------------------------------------------------------------------------- */
+.zen-library-boost-icon::before {
+  border: 3px solid var(--gnome-accent-bg) !important;
+  background-color: var(--gnome-button-checked-background) !important;
+}
+.zen-library-boost-row[disabled] {
+  .zen-library-boost-icon {
+    &::before, & img {
+      mask-image: none !important;
+    }
+    &::before {
+      border: 3px solid var(--gnome-button-background) !important;
+      background-color: var(--gnome-button-background) !important;
+    }
+    &::after {
+      display: none !important;
+    }
+  }
+}
+/* --------------------------------------------------------------------------
+   Spaces
+   -------------------------------------------------------------------------- */
+.zen-library-space,
+.zen-library-space::before {
+  border-radius: var(--gnome-popover-radius) !important;
+}
+.zen-library-space-background::after {
+  --zen-main-browser-background: color-mix(in srgb, var(--zen-primary-color), transparent 50%) !important;
+}
+.zen-library-space-body {
+  --border-radius-medium: var(--gnome-entry-radius) !important;
+  .tab-group-folder-icon svg {
+    --zen-folder-behind-bgcolor: unset !important;
+    --zen-folder-front-bgcolor: unset !important;
+    --zen-folder-stroke: unset !important;
+    filter: contrast(125%) !important;
+  }
+}
+.zen-library-space-icon {
+  &:hover {
+    background-color: var(--gnome-button-hover-background) !important;
+  }
+  &:active {
+    background-color: var(--gnome-button-active-background) !important;
+  }
+}
+#zen-library-panel .toolbarbutton-1 {
+  &:not([disabled]):hover > .toolbarbutton-icon {
+    background-color: var(--gnome-button-hover-background) !important;
+  }
+  &:not([disabled]):active > .toolbarbutton-icon {
+    background-color: var(--gnome-button-active-background) !important;
+  }
+}
+.zen-swipe-add-space-container {
+  .zen-swipe-add-space-progress-badge {
+    background-color: color-mix(in srgb, var(--gnome-menu-color) 10%, var(--gnome-accent-bg)) !important;
+    &:hover {
+      background-color: color-mix(in srgb, var(--gnome-menu-color) 15%, var(--gnome-accent-bg)) !important;
+    }
+    &:active:hover {
+      background-color: color-mix(in srgb, var(--gnome-menu-color) 30%, var(--gnome-accent-bg)) !important;
+    }
+    .zen-swipe-add-space-progress-ring {
+      display: none !important;
+    }
+    .zen-swipe-add-space-icon {
+      fill: var(--gnome-toolbar-icon-fill) !important;
+    }
+  }
+  &[readytoadd] .zen-swipe-add-space-progress-badge {
+    animation: none !important;
+  }
+}
+
+/* ==========================================================================
+   Boost
+   ========================================================================== */
+#zenBoostWindow {
+  --zen-boosts-primary-background: var(--gnome-menu-background) !important;
+  --zen-boosts-secondary-background: var(--gnome-menu-background) !important;
+  --zen-boosts-primary-color: var(--gnome-menu-color) !important;
+  --zen-boosts-secondary-color: color-mix(in srgb,
+  var(--zen-boosts-primary-color) 90%,
+  transparent) !important;
+  --zen-boosts-button-background: var(--gnome-button-background) !important;
+  --mod-button-c1: var(--gnome-button-background) !important;
+  --mod-button-c2: var(--gnome-button-background) !important;
+  --zen-boosts-active-button-background: var(--gnome-accent-bg) !important;
+  --zen-boosts-active-button-hover-background: color-mix(in srgb, var(--zen-boosts-active-button-background) 90%, #FFF) !important;
+  --zen-boosts-active-button-color: var(--gnome-window-color) !important;
+  --zen-boosts-back-button-hover-background: var(--gnome-hover-color) !important;
+  --zen-boosts-magic-theme-background: var(--gnome-menu-background) !important;
+  --zen-boosts-magic-theme-active-background: var(--gnome-menu-background) !important;
+  --zen-boosts-font-wrapper-background: var(--gnome-sidebar-background) !important;
+  --zen-boosts-primary-border-color: var(--gnome-border-color) !important;
+  button {
+    border-radius: var(--gnome-button-radius) !important;
+  }
+}
+#zen-boost-font-wrapper {
+  border-radius: var(--gnome-button-radius) !important;
+}
+#zen-boost-filter-wrapper .mod-button:not(.zen-boost-button-active-transparent) {
+  &:hover {
+    opacity: 1 !important;
+    background-color: var(--gnome-button-hover-background) !important;
+  }
+  &:active {
+    opacity: 1 !important;
+    filter: none !important;
+    background-color: var(--gnome-button-active-background) !important;
+  }
+}
+
+/* ==========================================================================
+   Settings
+   ========================================================================== */
+#zen-settings-root {
+  .zen-settings-card {
+    border-radius: var(--gnome-card-radius) !important;
+    box-shadow: var(--gnome-menu-shadow) !important;
+  }
+  .zen-settings-row {
+    padding-block: var(--gnome-menu-item-padding) !important;
+  }
+  .zen-settings-button {
+    min-height: var(--gnome-button-size) !important;
+    min-width: var(--gnome-button-size) !important;
+    border-radius: var(--gnome-button-radius) !important;
+    &:active {
+      background-color: var(--gnome-button-active-background) !important;
+    }
+  }
+  .zen-settings-icon-button {
+    min-height: var(--gnome-button-size) !important;
+    min-width: var(--gnome-button-size) !important;
+    border-radius: var(--gnome-button-radius) !important;
+    color: var(--gnome-button-color) !important;
+  }
+}
+#zen-settings-sidebar {
+  --zen-settings-sidebar-width: 25% !important;
+  --zen-settings-sidebar-background: var(--gnome-sidebar-background) !important;
+  padding-inline: var(--gnome-menu-padding) !important;
+  max-width: 280px !important;
+  min-width: 180px !important;
+  .zen-settings-category {
+    padding-block: var(--gnome-menu-item-padding)  !important;
+    border-radius: var(--gnome-button-radius) !important;
+    font-weight: 500 !important;
+    &:active {
+      background-color: var(--gnome-button-hover-background) !important;
+    }
+    &[aria-selected="true"] {
+      background-color: var(--gnome-button-hover-background) !important;
+      &:active {
+        background-color: var(--gnome-button-active-background) !important;
+      }
+    }
+  }
+}
+#zen-settings-main {
+  --zen-settings-background: var(--gnome-window-background) !important;
+  --zen-settings-card-background: var(--gnome-card-background) !important;
+  --zen-settings-button-background: var(--gnome-button-background) !important;
+  --zen-settings-button-background-hover: var(--gnome-button-hover-background) !important;
+  --zen-settings-subtitle-color: var(--gnome-menu-color) !important;
+  --zen-settings-text-color: var(--gnome-menu-color) !important;
+  #zen-settings-header {
+    justify-content: center !important;
+    padding-inline: 0 !important;
+    height: 46px !important;
+    #zen-settings-title {
+      margin-right: 40.5px !important;
+    }
+    .titlebar-buttonbox-container {
+      position: absolute !important;
+      align-self: center !important;
+      right: 0 !important;
+    }
+  }
+  .zen-settings-pane {
+    margin-top: 24px !important;
+    margin-inline: auto !important;
+    max-width: 600px !important;
+  }
+}
+/* --------------------------------------------------------------------------
+   Appearance
+   -------------------------------------------------------------------------- */
+#zen-settings-pane-appearance {
+  .zen-settings-layout-row {
+    display:  grid !important;
+    #zen-settings-layout {
+      --zen-settings-layout-thumbnail-width: 100% !important;
+      justify-content: center !important;
+      gap: var(--gnome-menu-item-padding) !important;
+      .zen-settings-layout-option[aria-checked="true"] img {
+        border-radius: var(--gnome-button-radius) !important;
+        outline-width: 3px !important;
+      }
+    }
+  }
+}
+/* --------------------------------------------------------------------------
+   Shortcuts
+   -------------------------------------------------------------------------- */
+#zen-settings-pane-shortcuts {
+  #zen-settings-shortcuts-list {
+    --zen-settings-sticky-background: color-mix(in srgb, var(--gnome-menu-background) 80%, var(--gnome-accent-bg)) !important;
+    --zen-settings-muted-color: var(--gnome-menu-color) !important;
+    .zen-settings-keycap {
+      border-radius: 99px !important;
+      border: none !important;
+    }
+  }
+  #zen-settings-shortcuts-aside {
+    align-self: center !important;
+    .zen-settings-art-key {
+      --zen-settings-art-key-face: var(--gnome-accent) !important;
+      --zen-settings-art-key-edge: var(--gnome-accent-bg) !important;
+      --zen-settings-art-key-color: var(--gnome-accent-bg) !important;
+    }
+    #zen-settings-shortcuts-more {
+      border-radius: 99px !important;
+    }
+  }
+}
+/* --------------------------------------------------------------------------
+   Dialog
+   -------------------------------------------------------------------------- */
+/* WIP */
+.zen-settings-dialog {
+  .zen-settings-button-primary {
+    flex: 1 !important;
+  }
+}
+window[headerparent="containers-dialog"],
+window[headerparent="add-engine-dialog"],
+window[id="TranslationsDialog"] {
+  dialog {
+    background-color: var(--gnome-view-background) !important;
+  }
+}
