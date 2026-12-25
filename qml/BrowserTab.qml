@@ -75,13 +75,40 @@ Item {
         }
         onNewWindowRequested: request => tab.newWindowRequested(request)
         onWindowCloseRequested: tab.windowCloseRequested()
+        onContextMenuRequested: request => {
+            // Supprime le menu par défaut de Chromium et affiche le nôtre
+            request.accepted = true
+            const p = web.mapToItem(null, request.position.x, request.position.y)
+            tab.browser.openPageContextMenu(p.x, p.y)
+        }
         Component.onCompleted: webTheme.attach(devToolsId)
         Component.onDestruction: webTheme.detach(devToolsId)
     }
 
-    Loader {
-        id: pageLoader
+    // Pages internes kumo://
+    Item {
         anchors.fill: parent
         visible: tab.showingInternal
+
+        Loader {
+            id: pageLoader
+            anchors.fill: parent
+        }
+
+        // Clic droit sur les pages internes : menu contextuel de page
+        MouseArea {
+            id: internalContextMouse
+            anchors.fill: parent
+            acceptedButtons: Qt.RightButton
+            onPressed: (mouse) => {
+                if (mouse.button === Qt.RightButton) {
+                    const p = internalContextMouse.mapToItem(null, mouse.x, mouse.y)
+                    tab.browser.openPageContextMenu(p.x, p.y)
+                    mouse.accepted = true
+                }
+            }
+            // Ne pas bloquer le défilement de la page interne
+            onWheel: (wheel) => { wheel.accepted = false }
+        }
     }
 }

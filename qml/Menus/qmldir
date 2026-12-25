@@ -1,0 +1,7 @@
+module Menus
+Theme 1.0 Theme.qml
+ContextMenuPopup 1.0 ContextMenuPopup.qml
+ContextMenuItem 1.0 ContextMenuItem.qml
+PageContextMenu 1.0 PageContextMenu.qml
+TabContextMenu 1.0 TabContextMenu.qml
+MoveTabMenu 1.0 MoveTabMenu.qml

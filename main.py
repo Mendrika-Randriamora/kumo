@@ -93,6 +93,7 @@ QIcon.setThemeSearchPaths(QIcon.themeSearchPaths() + [
 QIcon.setThemeName("Adwaita")
 
 engine = QQmlApplicationEngine()
+engine.addImportPath(str(BASE / "qml"))
 data = json.loads((BASE / "bookmarks.json").read_text(encoding="utf-8"))
 if isinstance(data, list):
     bookmarks, folders, personal = data, [], []

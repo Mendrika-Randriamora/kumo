@@ -8,18 +8,28 @@ Rectangle {
     required property var browser
     readonly property alias pointer: hover.hovered
     signal newTabRequested()
-    property var foldersExpanded: ({})
+    signal libraryRequested()
     property string currentUrl: ""
+    property real swipeAccum: 0
+    property bool swipeCooldownActive: false
     width: 256
     color: browser.side
     HoverHandler { id: hover; onHoveredChanged: bar.pointerChanged() }
-    MouseArea { anchors.fill: parent } // bloque les clics vers la page
 
-    function toggleFolder(i) {
-        const e = Object.assign({}, foldersExpanded)
-        e[i] = !e[i]
-        foldersExpanded = e
+    // Bloque les clics vers la page et gère le changement de workspace
+    // au trackpad (balayage horizontal à deux doigts).
+    MouseArea {
+        anchors.fill: parent
+        onWheel: (wheel) => {
+            const dx = wheel.pixelDelta.x !== 0 ? wheel.pixelDelta.x : wheel.angleDelta.x
+            const dy = wheel.pixelDelta.y !== 0 ? wheel.pixelDelta.y : wheel.angleDelta.y
+            if (bar.handleSwipeDelta(dx, dy))
+                wheel.accepted = true
+        }
     }
+    Timer { id: swipeIdle; interval: 180; onTriggered: bar.swipeAccum = 0 }
+    Timer { id: swipeCooldown; interval: 320; onTriggered: bar.swipeCooldownActive = false }
+
     function hostOf(u) {
         const m = /^[a-z][a-z0-9+.-]*:\/\/([^\/?#:]+)/i.exec(u || "")
         return m ? m[1] : ""
@@ -36,6 +46,34 @@ Rectangle {
         const d = /^https?:\/\//i.test(u || "") ? domainOf(u) : ""
         return d !== "" ? d : (u || "")
     }
+    function openTabMenu(tab, sceneX, sceneY) {
+        if (!tab) return
+        const kind = tab.kind || "normal"
+        bar.browser.openTabContextMenu({
+            id: tab.id,
+            title: tab.title,
+            kind: kind,
+            isPinned: kind !== "normal",
+            profileName: "Default",
+            spaceName: bar.browser.workspaceName(tab.workspaceId),
+            workspaceId: tab.workspaceId,
+            pinnedUrl: tab.pinnedUrl || tab.url
+        }, sceneX, sceneY)
+    }
+    function handleSwipeDelta(dx, dy) {
+        if (bar.swipeCooldownActive) return false
+        if (dx === 0 || Math.abs(dx) <= Math.abs(dy) * 1.5) return false
+        bar.swipeAccum += dx
+        swipeIdle.restart()
+        if (Math.abs(bar.swipeAccum) >= 80) {
+            const dir = bar.swipeAccum < 0 ? 1 : -1
+            bar.swipeAccum = 0
+            bar.swipeCooldownActive = true
+            swipeCooldown.restart()
+            bar.browser.switchWorkspace(bar.browser.currentWorkspace + dir)
+        }
+        return true
+    }
     function copyText(t) {
         if (t === "") return
         clipboardHelper.text = t
@@ -50,6 +88,12 @@ Rectangle {
     }
     Connections { target: bar.browser; function onViewChanged() { bar.syncAddress() } }
     Connections { target: bar.browser.view; function onUrlChanged() { bar.syncAddress() } }
+    Connections {
+        target: bar.browser
+        function onCurrentChanged() { if (tabSearch.opened) tabSearch.closeSearch() }
+        function onActiveWorkspaceIdChanged() { if (tabSearch.opened) tabSearch.closeSearch() }
+        function onLibraryOpenChanged() { if (bar.browser.libraryOpen && tabSearch.opened) tabSearch.closeSearch() }
+    }
     Component.onCompleted: syncAddress()
 
     component Btn: Rectangle {
@@ -171,33 +215,123 @@ Rectangle {
         }
     }
 
-    component FolderGlyph: Item {
-        implicitWidth: 16; implicitHeight: 15
-        Rectangle {
-            x: 1; y: 0; width: 8; height: 4; radius: 1
-            color: bar.browser.fg
+    // Ligne d'onglet réutilisable (onglets épinglés et onglets standards)
+    component TabRow: Rectangle {
+        id: row
+        required property int index
+        required property string title
+        required property string icon
+        required property string url
+        required property string kind
+        required property string workspaceId
+        readonly property string tabKind: kind || "normal"
+        implicitHeight: 34
+        radius: 8
+        color: row.index === bar.browser.current
+            ? bar.browser.hi
+            : (rowMouse.containsMouse ? bar.browser.pop : "transparent")
+
+        MouseArea {
+            id: rowMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onPressed: (mouse) => {
+                if (mouse.button === Qt.RightButton) {
+                    const t = bar.browser.tabs.get(row.index)
+                    const p = rowMouse.mapToItem(null, mouse.x, mouse.y)
+                    bar.openTabMenu(t, p.x, p.y)
+                    mouse.accepted = true
+                } else if (mouse.button === Qt.LeftButton) {
+                    bar.browser.current = row.index
+                }
+            }
         }
-        Rectangle {
-            x: 1; y: 3; width: 14; height: 11; radius: 2
-            color: "transparent"
-            border.color: bar.browser.fg
-            border.width: 1.5
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: 8
+            anchors.rightMargin: row.tabKind === "normal" ? 3 : 8
+            spacing: 7
+            Favicon {
+                size: 16
+                url: row.url
+                src: row.icon
+                title: row.title
+                fallbackColor: bar.browser.dim
+            }
+            Text {
+                Layout.fillWidth: true
+                text: row.title
+                color: bar.browser.fg
+                font.pixelSize: 13
+                elide: Text.ElideRight
+            }
+            Btn {
+                visible: row.tabKind === "normal"
+                implicitWidth: 24; implicitHeight: 24; label: "×"; tip: "Fermer l’onglet"
+                onClicked: bar.browser.closeTab(row.index)
+            }
         }
+    }
+
+    // Tuile compacte pour un onglet Essentials (icône seule)
+    component EssentialTile: Rectangle {
+        id: tile
+        required property int index
+        required property string kind
+        required property string title
+        required property string url
+        required property string icon
+        required property string workspaceId
+        visible: (kind || "normal") === "essential" && workspaceId === bar.browser.activeWorkspaceId
+        implicitWidth: 74
+        implicitHeight: 46
+        radius: 10
+        color: tileMouse.containsMouse ? bar.browser.hi : bar.browser.pop
+
+        Favicon {
+            anchors.centerIn: parent
+            size: 22
+            url: tile.url
+            src: tile.icon
+            title: tile.title
+            fallbackColor: bar.browser.dim
+        }
+        MouseArea {
+            id: tileMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onPressed: (mouse) => {
+                if (mouse.button === Qt.RightButton) {
+                    const t = bar.browser.tabs.get(tile.index)
+                    const p = tileMouse.mapToItem(null, mouse.x, mouse.y)
+                    bar.openTabMenu(t, p.x, p.y)
+                    mouse.accepted = true
+                } else if (mouse.button === Qt.LeftButton) {
+                    bar.browser.current = tile.index
+                }
+            }
+        }
+        ToolTip.visible: tileMouse.containsMouse
+        ToolTip.text: tile.title
+        ToolTip.delay: 400
     }
 
     ColumnLayout {
         anchors.fill: parent; anchors.margins: 8; spacing: 8
 
-        // Barre d'outils : historique, navigation, menu (icônes Adwaita)
+        // Barre d'outils : recherche, navigation, menu (icônes Adwaita)
         Item {
             Layout.fillWidth: true; implicitHeight: 32
             DragHandler { target: null; onActiveChanged: if (active) bar.browser.startSystemMove() }
             RowLayout {
                 anchors.fill: parent; spacing: 4
                 Btn {
-                    icon: "document-open-recent-symbolic"
-                    tip: "Historique"
-                    onClicked: historyMenu.opened ? historyMenu.close() : historyMenu.open()
+                    icon: "system-search-symbolic"
+                    tip: "Rechercher un onglet"
+                    active: tabSearch.opened
+                    onClicked: tabSearch.toggleSearch()
                 }
                 Item { Layout.fillWidth: true }
                 Btn {
@@ -278,43 +412,44 @@ Rectangle {
             }
         }
 
-        // Grille des favoris
+        // Onglets Essentials : grille compacte d'icônes, globaux et permanents
         GridLayout {
+            visible: bar.browser.essentialTabCount > 0
             Layout.fillWidth: true
-            columns: 3; rowSpacing: 8; columnSpacing: 8
+            columns: 3
+            rowSpacing: 8
+            columnSpacing: 8
             Repeater {
-                model: bookmarks
-                Rectangle {
-                    required property var modelData
-                    Layout.fillWidth: true; implicitHeight: 46; radius: 10
-                    color: tileMouse.containsMouse ? bar.browser.hi : bar.browser.pop
-                    Favicon {
-                        anchors.centerIn: parent
-                        size: 22
-                        url: modelData.url
-                        title: modelData.title
-                        fallbackColor: modelData.color
-                    }
-                    MouseArea {
-                        id: tileMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        onClicked: bar.browser.go(modelData.url, false)
-                    }
-                    ToolTip.visible: tileMouse.containsMouse
-                    ToolTip.text: modelData.title
-                    ToolTip.delay: 500
+                model: bar.browser.tabs
+                EssentialTile {
+                    Layout.preferredWidth: 74
+                    Layout.preferredHeight: 46
                 }
             }
         }
 
-        // Section Personal défilante : dossiers, favoris, nouvel onglet, onglets
+        // Onglets épinglés de l'espace de travail actif
+        ColumnLayout {
+            visible: bar.browser.pinnedTabCount > 0
+            Layout.fillWidth: true
+            spacing: 4
+            Repeater {
+                model: bar.browser.tabs
+                TabRow {
+                    Layout.fillWidth: true
+                    visible: tabKind === "pinned" && workspaceId === bar.browser.activeWorkspaceId
+                }
+            }
+        }
+
+        // Section défilante : nouvel onglet et onglets standards
         Flickable {
             id: flick
             Layout.fillWidth: true; Layout.fillHeight: true
             clip: true
             contentWidth: width
             contentHeight: contentCol.implicitHeight
+            flickableDirection: Flickable.VerticalFlick
             boundsBehavior: Flickable.StopAtBounds
             ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
@@ -322,120 +457,6 @@ Rectangle {
                 id: contentCol
                 width: flick.width
                 spacing: 4
-
-                Text {
-                    text: "Personal"
-                    color: bar.browser.dim
-                    font.pixelSize: 12
-                    Layout.leftMargin: 4; Layout.topMargin: 4
-                    Layout.bottomMargin: 2
-                }
-
-                // Dossiers
-                Repeater {
-                    model: folders
-                    ColumnLayout {
-                        id: folderBlock
-                        required property var modelData
-                        required property int index
-                        Layout.fillWidth: true
-                        spacing: 2
-
-                        Rectangle {
-                            Layout.fillWidth: true; implicitHeight: 34; radius: 8
-                            color: folderMouse.containsMouse ? bar.browser.hi : "transparent"
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: 6; anchors.rightMargin: 6; spacing: 8
-                                Text {
-                                    text: bar.foldersExpanded[folderBlock.index] ? "▾" : "▸"
-                                    color: bar.browser.dim
-                                    font.pixelSize: 11
-                                    Layout.preferredWidth: 10
-                                }
-                                FolderGlyph {}
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: folderBlock.modelData.title
-                                    color: bar.browser.fg
-                                    font.pixelSize: 13
-                                    elide: Text.ElideRight
-                                }
-                            }
-                            MouseArea {
-                                id: folderMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                onClicked: bar.toggleFolder(folderBlock.index)
-                            }
-                        }
-
-                        Repeater {
-                            model: bar.foldersExpanded[folderBlock.index] ? folderBlock.modelData.items : []
-                            Rectangle {
-                                required property var modelData
-                                Layout.fillWidth: true; implicitHeight: 32; radius: 8
-                                color: folderItemMouse.containsMouse ? bar.browser.hi : "transparent"
-                                RowLayout {
-                                    anchors.fill: parent
-                                    anchors.leftMargin: 30; anchors.rightMargin: 6; spacing: 8
-                                    Favicon {
-                                        size: 16
-                                        url: modelData.url
-                                        title: modelData.title
-                                        fallbackColor: modelData.color
-                                    }
-                                    Text {
-                                        Layout.fillWidth: true
-                                        text: modelData.title
-                                        color: bar.browser.fg
-                                        font.pixelSize: 13
-                                        elide: Text.ElideRight
-                                    }
-                                }
-                                MouseArea {
-                                    id: folderItemMouse
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    onClicked: bar.browser.go(modelData.url, false)
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // Favoris personnels
-                Repeater {
-                    model: personal
-                    Rectangle {
-                        required property var modelData
-                        Layout.fillWidth: true; implicitHeight: 34; radius: 8
-                        color: personalMouse.containsMouse ? bar.browser.hi : "transparent"
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 8; anchors.rightMargin: 8; spacing: 9
-                            Favicon {
-                                size: 18
-                                url: modelData.url
-                                title: modelData.title
-                                fallbackColor: modelData.color
-                            }
-                            Text {
-                                Layout.fillWidth: true
-                                text: modelData.title
-                                color: bar.browser.fg
-                                font.pixelSize: 13
-                                elide: Text.ElideRight
-                            }
-                        }
-                        MouseArea {
-                            id: personalMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            onClicked: bar.browser.go(modelData.url, false)
-                        }
-                    }
-                }
 
                 // Nouvel onglet
                 Rectangle {
@@ -469,139 +490,318 @@ Rectangle {
                     }
                 }
 
-                // Liste des onglets
+                // Liste des onglets standards (séparés des onglets épinglés)
                 ColumnLayout {
                     visible: bar.browser.showTabs
                     Layout.fillWidth: true
                     spacing: 4
 
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: 1
+                        color: bar.browser.hi
+                        Layout.topMargin: 4
+                        Layout.bottomMargin: 2
+                        Layout.leftMargin: 4
+                        Layout.rightMargin: 4
+                    }
+
                     Text {
                         text: "Onglets"
                         color: bar.browser.dim
                         font.pixelSize: 12
-                        Layout.leftMargin: 4; Layout.topMargin: 6
+                        Layout.leftMargin: 4; Layout.topMargin: 2
                     }
 
                     Repeater {
                         model: bar.browser.tabs
-                        Rectangle {
-                            required property int index
-                            required property string title
-                            required property string icon
-                            required property string url
-                            Layout.fillWidth: true; implicitHeight: 34; radius: 8
-                            color: index === bar.browser.current ? bar.browser.hi : (tabMouse.containsMouse ? bar.browser.pop : "transparent")
-                            MouseArea {
-                                id: tabMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                onClicked: bar.browser.current = index
-                            }
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: 8; anchors.rightMargin: 3; spacing: 7
-                                Favicon {
-                                    size: 16
-                                    url: url
-                                    src: icon
-                                    title: title
-                                    fallbackColor: bar.browser.dim
-                                }
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: title
-                                    color: bar.browser.fg
-                                    font.pixelSize: 13
-                                    elide: Text.ElideRight
-                                }
-                                Btn {
-                                    implicitWidth: 24; implicitHeight: 24; label: "×"; tip: "Fermer l’onglet"
-                                    onClicked: bar.browser.closeTab(index)
-                                }
-                            }
+                        TabRow {
+                            Layout.fillWidth: true
+                            visible: tabKind === "normal" && workspaceId === bar.browser.activeWorkspaceId
                         }
                     }
                 }
             }
+
+            // Zone de défilement : capte le balayage horizontal du trackpad
+            // tout en conservant le défilement vertical de la liste.
+            MouseArea {
+                id: flickWheelArea
+                x: 0; y: 0
+                width: flick.width
+                height: Math.max(flick.height, flick.contentHeight)
+                z: 1000
+                acceptedButtons: Qt.NoButton
+                onWheel: (wheel) => {
+                    const dx = wheel.pixelDelta.x !== 0 ? wheel.pixelDelta.x : wheel.angleDelta.x
+                    const dy = wheel.pixelDelta.y !== 0 ? wheel.pixelDelta.y : wheel.angleDelta.y
+                    if (bar.handleSwipeDelta(dx, dy)) {
+                        wheel.accepted = true
+                        return
+                    }
+                    if (Math.abs(dy) > Math.abs(dx)) {
+                        const step = wheel.pixelDelta.y !== 0 ? wheel.pixelDelta.y : wheel.angleDelta.y / 2
+                        const maxY = Math.max(0, flick.contentHeight - flick.height)
+                        flick.contentY = Math.max(0, Math.min(maxY, flick.contentY - step))
+                    }
+                    wheel.accepted = true
+                }
+            }
         }
 
-        // Barre inférieure : onglets, indicateurs, nouvel onglet
+        // Barre inférieure : librairie, workspaces, création de workspace
         RowLayout {
             Layout.fillWidth: true; spacing: 4
             Btn {
                 icon: "user-home-symbolic"
                 tip: "Librairie"
-                active: bar.browser.showTabs
-                onClicked: bar.browser.showTabs = !bar.browser.showTabs
+                active: bar.browser.libraryOpen
+                onClicked: bar.libraryRequested()
             }
             Item {
                 Layout.fillWidth: true; implicitHeight: 24
                 Row {
                     anchors.centerIn: parent
-                    spacing: 6
+                    spacing: 4
                     Repeater {
-                        model: bar.browser.tabs.count
-                        Rectangle {
+                        model: bar.browser.workspaces
+                        Item {
                             required property int index
-                            width: 7; height: 7; radius: 3.5
-                            color: index === bar.browser.current ? bar.browser.fg : bar.browser.dim
-                            MouseArea {
-                                anchors.fill: parent
-                                onClicked: bar.browser.current = index
+                            required property string name
+                            width: 18; height: 18
+                            Rectangle {
+                                anchors.centerIn: parent
+                                width: index === bar.browser.currentWorkspace ? 16 : 7
+                                height: 7; radius: 3.5
+                                color: index === bar.browser.currentWorkspace ? bar.browser.fg : bar.browser.dim
+                                Behavior on width { NumberAnimation { duration: 120 } }
                             }
+                            MouseArea {
+                                id: wsDotMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                onClicked: bar.browser.switchWorkspace(index)
+                            }
+                            ToolTip.visible: wsDotMouse.containsMouse
+                            ToolTip.text: name
+                            ToolTip.delay: 500
                         }
                     }
                 }
             }
-            Btn { 
-                icon: "tab-new-symbolic"; 
-                tip: "Nouvel onglet"; 
-                onClicked: bar.newTabRequested() 
+            Btn {
+                icon: "list-add-symbolic"
+                tip: "Nouveau workspace"
+                onClicked: bar.browser.addWorkspace()
             }
         }
     }
 
-    // Historique
-    Popup {
-        id: historyMenu
-        parent: bar
-        width: 232; padding: 6
-        x: 8; y: 42
-        height: Math.min(300, 42 + Math.max(1, bar.browser.history.count) * 32)
-        modal: false
-        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
-        background: Rectangle {
-            color: bar.browser.pop
-            border.color: bar.browser.hi
-            radius: 10
+    // Recherche d'onglet dans le workspace actif (nom de page ou URL)
+    Rectangle {
+        id: tabSearch
+        property bool opened: false
+        property var results: []
+        z: 200
+        x: 8
+        width: bar.width - 16
+        height: searchCol.implicitHeight + 12
+        y: opened ? 42 : -(height + 8)
+        radius: 10
+        color: bar.browser.pop
+        border.color: bar.browser.hi
+        border.width: 1
+        visible: opened || opacity > 0.001
+        opacity: opened ? 1 : 0
+        Behavior on y { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: 130 } }
+
+        // Bloque les clics et le défilement vers la barre latérale en dessous
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.AllButtons
+            onWheel: (wheel) => wheel.accepted = true
         }
-        contentItem: ColumnLayout {
-            width: 220
-            spacing: 2
-            Text {
-                text: bar.browser.history.count === 0 ? "Aucun historique récent" : "Historique"
-                color: bar.browser.dim
-                font.pixelSize: 12
-                Layout.leftMargin: 8; Layout.topMargin: 4; Layout.bottomMargin: 4
+
+        function refresh() {
+            const q = searchInput.text.trim().toLowerCase()
+            const out = []
+            for (let i = 0; i < bar.browser.tabs.count; i++) {
+                const t = bar.browser.tabs.get(i)
+                if (t.workspaceId !== bar.browser.activeWorkspaceId) continue
+                const title = (t.title || "").toLowerCase()
+                const url = (t.url || t.startUrl || "").toLowerCase()
+                if (q === "" || title.indexOf(q) >= 0 || url.indexOf(q) >= 0) {
+                    out.push({
+                        tabId: t.id,
+                        title: t.title || t.url || "Nouvel onglet",
+                        url: t.url || t.startUrl || "",
+                        icon: t.icon || "",
+                        kind: t.kind || "normal"
+                    })
+                }
             }
-            ListView {
-                visible: bar.browser.history.count > 0
-                Layout.fillWidth: true; Layout.fillHeight: true
-                clip: true
-                model: bar.browser.history
-                delegate: Item {
-                    required property var modelData
-                    width: ListView.view.width; height: 32
-                    MenuRow {
-                        anchors.fill: parent
-                        label: modelData.title
-                        iconUrl: modelData.url
-                        onClicked: {
-                            bar.browser.go(modelData.url, false)
-                            historyMenu.close()
-                        }
+            results = out
+            if (out.length > 0) resultsList.currentIndex = 0
+        }
+        function openSearch() {
+            opened = true
+            searchInput.text = ""
+            refresh()
+            Qt.callLater(function() { searchInput.forceActiveFocus() })
+        }
+        function closeSearch() {
+            opened = false
+            searchInput.focus = false
+        }
+        function toggleSearch() {
+            if (opened) closeSearch()
+            else openSearch()
+        }
+        function accept(i) {
+            const r = results[i]
+            if (!r) return
+            const idx = bar.browser.tabIndexById(r.tabId)
+            closeSearch()
+            if (idx >= 0) bar.browser.current = idx
+        }
+
+        ColumnLayout {
+            id: searchCol
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: 6
+            spacing: 4
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 6
+
+                TextField {
+                    id: searchInput
+                    Layout.fillWidth: true
+                    placeholderText: "Rechercher (nom ou URL)"
+                    placeholderTextColor: bar.browser.dim
+                    color: bar.browser.fg
+                    font.pixelSize: 13
+                    leftPadding: 8
+                    rightPadding: 8
+                    topPadding: 5
+                    bottomPadding: 5
+                    selectByMouse: true
+                    background: Rectangle {
+                        color: bar.browser.bg
+                        radius: 7
+                        border.color: searchInput.activeFocus ? bar.browser.accent : bar.browser.hi
+                        border.width: 1
+                    }
+                    onTextEdited: tabSearch.refresh()
+                    onAccepted: tabSearch.accept(resultsList.currentIndex)
+                    Keys.onDownPressed: (event) => {
+                        resultsList.incrementCurrentIndex()
+                        resultsList.positionViewAtIndex(resultsList.currentIndex, ListView.Contain)
+                        event.accepted = true
+                    }
+                    Keys.onUpPressed: (event) => {
+                        resultsList.decrementCurrentIndex()
+                        resultsList.positionViewAtIndex(resultsList.currentIndex, ListView.Contain)
+                        event.accepted = true
+                    }
+                    Keys.onEscapePressed: (event) => {
+                        tabSearch.closeSearch()
+                        event.accepted = true
                     }
                 }
+                Btn {
+                    implicitWidth: 26; implicitHeight: 26
+                    label: "✕"
+                    tip: "Fermer"
+                    onClicked: tabSearch.closeSearch()
+                }
+            }
+
+            Text {
+                visible: tabSearch.results.length > 0
+                text: tabSearch.results.length + (tabSearch.results.length > 1 ? " onglets" : " onglet")
+                color: bar.browser.dim
+                font.pixelSize: 11
+                Layout.leftMargin: 4
+            }
+
+            ListView {
+                id: resultsList
+                visible: tabSearch.results.length > 0
+                Layout.fillWidth: true
+                Layout.preferredHeight: Math.min(count, 6) * 44
+                clip: true
+                model: tabSearch.results
+                spacing: 2
+                boundsBehavior: Flickable.StopAtBounds
+                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+
+                delegate: Rectangle {
+                    id: resultRow
+                    required property var modelData
+                    required property int index
+                    width: ListView.view ? ListView.view.width : 0
+                    height: 42
+                    radius: 7
+                    color: ListView.isCurrentItem
+                        ? bar.browser.hi
+                        : (resultMouse.containsMouse ? bar.browser.pop : "transparent")
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 8
+                        anchors.rightMargin: 8
+                        spacing: 8
+
+                        Favicon {
+                            size: 16
+                            url: resultRow.modelData.url
+                            src: resultRow.modelData.icon
+                            title: resultRow.modelData.title
+                            fallbackColor: bar.browser.dim
+                        }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 0
+                            Text {
+                                Layout.fillWidth: true
+                                text: resultRow.modelData.title
+                                color: bar.browser.fg
+                                font.pixelSize: 12
+                                elide: Text.ElideRight
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                text: bar.displayUrl(resultRow.modelData.url)
+                                color: bar.browser.dim
+                                font.pixelSize: 10
+                                elide: Text.ElideRight
+                            }
+                        }
+                    }
+                    MouseArea {
+                        id: resultMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        onEntered: resultsList.currentIndex = resultRow.index
+                        onClicked: tabSearch.accept(resultRow.index)
+                    }
+                }
+            }
+
+            Text {
+                visible: tabSearch.results.length === 0
+                Layout.fillWidth: true
+                Layout.topMargin: 8
+                Layout.bottomMargin: 6
+                horizontalAlignment: Text.AlignHCenter
+                text: searchInput.text.trim() === "" ? "Aucun onglet dans ce workspace" : "Aucun onglet trouvé"
+                color: bar.browser.dim
+                font.pixelSize: 12
             }
         }
     }

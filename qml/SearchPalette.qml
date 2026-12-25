@@ -29,7 +29,7 @@ Popup {
         if (q) out.push({title: input.text, hint: "Ouvrir ou chercher", url: input.text, tab: -1})
         for (let i = 0; i < browser.tabs.count; i++) {
             const t = browser.tabs.get(i)
-            if (i !== browser.current && match(t.title))
+            if (i !== browser.current && t.workspaceId === browser.activeWorkspaceId && match(t.title))
                 out.push({title: t.title, hint: "Aller à l’onglet", url: "", tab: i})
         }
         const allBookmarks = [...bookmarks, ...personal]
