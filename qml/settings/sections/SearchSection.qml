@@ -5,15 +5,15 @@ import "../settingsCatalog.js" as Catalog
 
 SettingsSection {
     id: section
-    title: "Moteur de recherche"
-    description: "Choisissez le moteur de recherche et la page d’accueil de Kumo."
+    title: "Search engine"
+    description: "Choose the search engine and home page for Kumo."
 
     SettingsRow {
         browser: section.browser
         SettingsChoice {
             browser: section.browser
-            title: "Moteur de recherche"
-            description: "Utilisé dans la barre d’adresse et la palette."
+            title: "Search engine"
+            description: "Used in the address bar and the palette."
             options: Catalog.searchEngines
             value: section.browser.settings.searchEngine
             onSelected: value => section.browser.settings.searchEngine = value
@@ -24,8 +24,8 @@ SettingsSection {
         divider: false
         SettingsText {
             browser: section.browser
-            title: "Page d’accueil"
-            description: "Page ouverte au lancement de Kumo."
+            title: "Home page"
+            description: "Page opened when Kumo launches."
             value: section.browser.settings.homePage
             placeholder: "https://www.google.com"
             onEdited: value => {

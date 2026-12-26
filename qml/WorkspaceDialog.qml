@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-// Dialogue de création d’un workspace : nom + couleur de la barre latérale.
+// Workspace creation dialog: name + sidebar color.
 Popup {
     id: dialog
     property var browser: null
@@ -61,14 +61,14 @@ Popup {
 
         Text {
             Layout.fillWidth: true
-            text: "Nouveau workspace"
+            text: "New workspace"
             color: dialog.browser ? dialog.browser.fg : "#ffffff"
             font.pixelSize: 18
             font.bold: true
         }
         Text {
             Layout.fillWidth: true
-            text: "Choisissez un nom et la couleur de la barre latérale de ce workspace."
+            text: "Choose a name and sidebar color for this workspace."
             color: dialog.browser ? dialog.browser.dim : "#a5a5aa"
             font.pixelSize: 12
             wrapMode: Text.Wrap
@@ -76,14 +76,14 @@ Popup {
 
         Text {
             Layout.topMargin: 2
-            text: "Nom"
+            text: "Name"
             color: dialog.browser ? dialog.browser.fg : "#ffffff"
             font.pixelSize: 13
         }
         TextField {
             id: nameField
             Layout.fillWidth: true
-            placeholderText: "Nom du workspace"
+            placeholderText: "Workspace name"
             placeholderTextColor: dialog.browser ? dialog.browser.dim : "#a5a5aa"
             color: dialog.browser ? dialog.browser.fg : "#ffffff"
             font.pixelSize: 14
@@ -103,7 +103,7 @@ Popup {
 
         Text {
             Layout.topMargin: 2
-            text: "Couleur de la barre latérale"
+            text: "Sidebar color"
             color: dialog.browser ? dialog.browser.fg : "#ffffff"
             font.pixelSize: 13
         }
@@ -148,8 +148,8 @@ Popup {
         Text {
             Layout.fillWidth: true
             text: dialog.selectedColorLabel !== ""
-                ? "Sélection : " + dialog.selectedColorLabel
-                : "Couleur par défaut"
+                ? "Selected: " + dialog.selectedColorLabel
+                : "Default color"
             color: dialog.browser ? dialog.browser.dim : "#a5a5aa"
             font.pixelSize: 11
         }
@@ -172,7 +172,7 @@ Popup {
                 Text {
                     id: cancelLabel
                     anchors.centerIn: parent
-                    text: "Annuler"
+                    text: "Cancel"
                     color: dialog.browser ? dialog.browser.fg : "#ffffff"
                     font.pixelSize: 13
                 }
@@ -194,7 +194,7 @@ Popup {
                 Text {
                     id: createLabel
                     anchors.centerIn: parent
-                    text: "Créer"
+                    text: "Create"
                     color: "#ffffff"
                     font.pixelSize: 13
                     font.bold: true

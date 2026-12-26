@@ -9,7 +9,7 @@ Item {
         id: theme
     }
 
-    // Propriétés
+    // Properties
     property string text: ""
     property string shortcut: ""
     property bool chevron: false
@@ -25,7 +25,7 @@ Item {
     implicitWidth: 220
     implicitHeight: theme.itemHeight
 
-    // Fond (surbrillance / actif / désactivé)
+    // Background (hover / active / disabled)
     Rectangle {
         id: bg
         anchors.fill: parent
@@ -41,7 +41,7 @@ Item {
         anchors.rightMargin: theme.spacingH
         spacing: theme.spacingH
 
-        // Texte principal (mnémotechnique soulignée via <u>)
+        // Main text (mnemonic underlined via <u>)
         Text {
             id: label
             text: root.text
@@ -54,7 +54,7 @@ Item {
             wrapMode: Text.NoWrap
         }
 
-        // Badge compteur (pilule)
+        // Counter badge (pill)
         Rectangle {
             visible: root.badge !== ""
             radius: theme.badgeRadius
@@ -72,7 +72,7 @@ Item {
             }
         }
 
-        // Raccourci clavier
+        // Keyboard shortcut
         Text {
             id: shortcutLabel
             text: root.shortcut
@@ -81,7 +81,7 @@ Item {
             visible: root.shortcut !== ""
         }
 
-        // Chevron de sous-menu
+        // Submenu chevron
         Text {
             id: chevronLabel
             text: "›"
@@ -91,7 +91,7 @@ Item {
         }
     }
 
-    // Interaction souris
+    // Mouse interaction
     MouseArea {
         id: mouse
         anchors.fill: parent
@@ -106,7 +106,7 @@ Item {
                 root.clicked()
         }
 
-        // Activation clavier (Entrée / Espace) lorsque l'élément a le focus
+        // Keyboard activation (Enter / Space) when the item has focus
         Keys.onPressed: (event) => {
             if (root.menuEnabled && !root.header
                 && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space)) {

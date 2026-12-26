@@ -8,7 +8,7 @@ ContextMenuPopup {
         id: theme
     }
 
-    // Données du contexte issues de QWebEngineContextMenuRequest
+    // Context data from QWebEngineContextMenuRequest
     property var data: ({})
     property bool speechActive: false
     property real itemWidth: 230
@@ -53,7 +53,7 @@ ContextMenuPopup {
     readonly property bool canGoBack: !!ctx.canGoBack
     readonly property bool canGoForward: !!ctx.canGoForward
 
-    // Regroupement des sections visibles selon le contexte du clic.
+    // Grouping of visible sections based on the click context.
     readonly property bool showEditable: editable
     readonly property bool showSelection: hasSelection && !editable
     readonly property bool showLink: hasLink
@@ -62,14 +62,14 @@ ContextMenuPopup {
     readonly property bool showNavigation: true
     readonly property bool showWebTools: !internal
 
-    // Drapeaux média (QWebEngineContextMenuRequest::MediaFlag)
+    // Media flags (QWebEngineContextMenuRequest::MediaFlag)
     readonly property bool mediaPaused: (mediaFlags & 2) !== 0
     readonly property bool mediaMuted: (mediaFlags & 4) !== 0
     readonly property bool mediaLoop: (mediaFlags & 8) !== 0
     readonly property bool mediaCanSave: (mediaFlags & 16) !== 0
     readonly property bool mediaControls: (mediaFlags & 128) !== 0
 
-    // Drapeaux d'édition (QWebEngineContextMenuRequest::EditFlag)
+    // Edit flags (QWebEngineContextMenuRequest::EditFlag)
     readonly property bool canUndo: (editFlags & 1) !== 0
     readonly property bool canRedo: (editFlags & 2) !== 0
     readonly property bool canCut: (editFlags & 4) !== 0
@@ -84,21 +84,21 @@ ContextMenuPopup {
         return match ? match[1] : ""
     }
     readonly property string translateTargetCode: pageLanguage === "fr" ? "en" : "fr"
-    readonly property string translateLabel: "Traduire en " + (translateTargetCode === "en" ? "anglais" : "français")
+    readonly property string translateLabel: "Translate to " + (translateTargetCode === "en" ? "English" : "French")
 
     readonly property string searchEngineName: ctx.searchEngineName ? String(ctx.searchEngineName) : "Google"
     readonly property string selectionPreview: {
         const clean = selectedText.replace(/\s+/g, " ").trim()
         return clean.length > 24 ? clean.slice(0, 23) + "…" : clean
     }
-    readonly property string searchSelectionLabel: "Rechercher « " + selectionPreview + " » sur " + searchEngineName
-    readonly property string playPauseLabel: mediaPaused ? "Lire" : "Pause"
-    readonly property string muteLabel: mediaMuted ? "Réactiver le son" : "Couper le son"
-    readonly property string controlsLabel: mediaControls ? "Masquer les commandes" : "Afficher les commandes"
-    readonly property string mediaSaveLabel: isVideo ? "Enregistrer la vidéo sous..." : "Enregistrer l’audio sous..."
-    readonly property string mediaCopyLabel: isVideo ? "Copier l’adresse de la vidéo" : "Copier l’adresse de l’audio"
+    readonly property string searchSelectionLabel: "Search \"" + selectionPreview + "\" on " + searchEngineName
+    readonly property string playPauseLabel: mediaPaused ? "Play" : "Pause"
+    readonly property string muteLabel: mediaMuted ? "Unmute" : "Mute"
+    readonly property string controlsLabel: mediaControls ? "Hide controls" : "Show controls"
+    readonly property string mediaSaveLabel: isVideo ? "Save video as..." : "Save audio as..."
+    readonly property string mediaCopyLabel: isVideo ? "Copy video address" : "Copy audio address"
 
-    // —— Signaux ———
+    // —— Signals ———
     signal backRequested()
     signal forwardRequested()
     signal reloadRequested()
@@ -142,12 +142,12 @@ ContextMenuPopup {
     signal deleteRequested()
     signal selectAllRequested()
 
-    // Anciens signaux conservés pour la compatibilité des menus existants
+    // Legacy signals kept for compatibility with existing menus
     signal bookmarkToggled(bool bookmarked)
     signal screenshotRequested()
     signal sendToMobileRequested(string device)
 
-    // Ligne de menu dont la largeur s'adapte au texte et remplit le menu.
+    // Menu row whose width adapts to the text and fills the menu.
     component PageAction: ContextMenuItem {
         id: action
         width: root.itemWidth
@@ -193,51 +193,51 @@ ContextMenuPopup {
         id: col
         spacing: 0
 
-        // ——— Édition (champ de saisie / contenu éditable) ———
+        // ——— Editing (text field / editable content) ———
         PageAction {
-            text: "Annuler"
+            text: "Undo"
             shortcut: "Ctrl+Z"
             visible: root.showEditable
             menuEnabled: root.canUndo
             onClicked: { root.close(); root.undoRequested() }
         }
         PageAction {
-            text: "Rétablir"
+            text: "Redo"
             shortcut: "Ctrl+Y"
             visible: root.showEditable
             menuEnabled: root.canRedo
             onClicked: { root.close(); root.redoRequested() }
         }
         PageAction {
-            text: "Couper"
+            text: "Cut"
             shortcut: "Ctrl+X"
             visible: root.showEditable
             menuEnabled: root.canCut
             onClicked: { root.close(); root.cutRequested() }
         }
         PageAction {
-            text: "Copier"
+            text: "Copy"
             shortcut: "Ctrl+C"
             visible: root.showEditable
             menuEnabled: root.canCopy
             onClicked: { root.close(); root.copyRequested() }
         }
         PageAction {
-            text: "Coller"
+            text: "Paste"
             shortcut: "Ctrl+V"
             visible: root.showEditable
             menuEnabled: root.canPaste
             onClicked: { root.close(); root.pasteRequested() }
         }
         PageAction {
-            text: "Supprimer"
-            shortcut: "Suppr"
+            text: "Delete"
+            shortcut: "Del"
             visible: root.showEditable
             menuEnabled: root.canDelete
             onClicked: { root.close(); root.deleteRequested() }
         }
         PageAction {
-            text: "Tout sélectionner"
+            text: "Select all"
             shortcut: "Ctrl+A"
             visible: root.showEditable
             menuEnabled: root.canSelectAll
@@ -249,9 +249,9 @@ ContextMenuPopup {
                 && (root.showSelection || root.showLink || root.showImage || root.showMedia)
         }
 
-        // ——— Texte sélectionné ———
+        // ——— Selected text ———
         PageAction {
-            text: "Copier"
+            text: "Copy"
             shortcut: "Ctrl+C"
             visible: root.showSelection
             onClicked: { root.close(); root.copySelectionRequested() }
@@ -262,12 +262,12 @@ ContextMenuPopup {
             onClicked: { root.close(); root.searchSelectionRequested(root.selectedText) }
         }
         PageAction {
-            text: root.speechActive ? "Arrêter la lecture" : "Lire à voix haute"
+            text: root.speechActive ? "Stop reading" : "Read aloud"
             visible: root.showSelection
             onClicked: { root.close(); root.readAloudRequested(root.selectedText) }
         }
         PageAction {
-            text: "Copier le lien vers la sélection"
+            text: "Copy link to selection"
             visible: root.showSelection
             onClicked: { root.close(); root.copySelectionLinkRequested(root.selectedText) }
         }
@@ -276,19 +276,19 @@ ContextMenuPopup {
             visible: root.showSelection && (root.showLink || root.showImage || root.showMedia)
         }
 
-        // ——— Lien ———
+        // ——— Link ———
         PageAction {
-            text: "Ouvrir le lien dans un nouvel onglet"
+            text: "Open link in new tab"
             visible: root.showLink
             onClicked: { root.close(); root.openLinkInNewTabRequested(root.linkUrl) }
         }
         PageAction {
-            text: "Ouvrir le lien dans une nouvelle fenêtre"
+            text: "Open link in new window"
             visible: root.showLink
             onClicked: { root.close(); root.openLinkInNewWindowRequested(root.linkUrl) }
         }
         PageAction {
-            text: "Ouvrir le lien dans une fenêtre privée"
+            text: "Open link in private window"
             visible: root.showLink
             onClicked: { root.close(); root.openLinkInPrivateWindowRequested(root.linkUrl) }
         }
@@ -296,12 +296,12 @@ ContextMenuPopup {
             visible: root.showLink
         }
         PageAction {
-            text: "Copier l’adresse du lien"
+            text: "Copy link address"
             visible: root.showLink
             onClicked: { root.close(); root.copyLinkUrlRequested(root.linkUrl) }
         }
         PageAction {
-            text: "Enregistrer le lien sous..."
+            text: "Save link as..."
             visible: root.showLink
             onClicked: { root.close(); root.saveLinkRequested(root.linkUrl) }
         }
@@ -312,22 +312,22 @@ ContextMenuPopup {
 
         // ——— Image ———
         PageAction {
-            text: "Ouvrir l’image dans un nouvel onglet"
+            text: "Open image in new tab"
             visible: root.showImage
             onClicked: { root.close(); root.openImageInNewTabRequested(root.mediaUrl) }
         }
         PageAction {
-            text: "Enregistrer l’image sous..."
+            text: "Save image as..."
             visible: root.showImage
             onClicked: { root.close(); root.saveImageRequested(root.mediaUrl) }
         }
         PageAction {
-            text: "Copier l’image"
+            text: "Copy image"
             visible: root.showImage
             onClicked: { root.close(); root.copyImageRequested() }
         }
         PageAction {
-            text: "Copier l’adresse de l’image"
+            text: "Copy image address"
             visible: root.showImage
             onClicked: { root.close(); root.copyImageUrlRequested(root.mediaUrl) }
         }
@@ -335,7 +335,7 @@ ContextMenuPopup {
             visible: root.showImage
         }
         PageAction {
-            text: "Rechercher l’image avec Google Lens"
+            text: "Search image with Google Lens"
             visible: root.showImage
             onClicked: { root.close(); root.searchImageRequested(root.mediaUrl) }
         }
@@ -344,7 +344,7 @@ ContextMenuPopup {
             visible: root.showImage && root.showMedia
         }
 
-        // ——— Vidéo / Audio ———
+        // ——— Video / Audio ———
         PageAction {
             text: root.playPauseLabel
             visible: root.showMedia
@@ -356,7 +356,7 @@ ContextMenuPopup {
             onClicked: { root.close(); root.toggleMediaMuteRequested() }
         }
         PageAction {
-            text: "Lire en boucle"
+            text: "Loop"
             checked: root.mediaLoop
             visible: root.showMedia
             onClicked: { root.close(); root.toggleMediaLoopRequested() }
@@ -367,7 +367,7 @@ ContextMenuPopup {
             onClicked: { root.close(); root.toggleMediaControlsRequested() }
         }
         PageAction {
-            text: "Image dans l’image (Picture-in-Picture)"
+            text: "Picture-in-Picture"
             visible: root.showMedia && root.isVideo
             onClicked: { root.close(); root.togglePictureInPictureRequested(root.mediaUrl) }
         }
@@ -387,27 +387,27 @@ ContextMenuPopup {
             onClicked: { root.close(); root.copyMediaUrlRequested(root.mediaUrl) }
         }
 
-        // ——— Navigation & actions de la page ———
+        // ——— Navigation & page actions ———
         MenuSeparator {
             visible: root.showEditable || root.showSelection || root.showLink
                 || root.showImage || root.showMedia
         }
         PageAction {
-            text: "Retour"
+            text: "Back"
             shortcut: "Alt+←"
             visible: root.showNavigation
             menuEnabled: root.canGoBack
             onClicked: { root.close(); root.backRequested() }
         }
         PageAction {
-            text: "Suivant"
+            text: "Forward"
             shortcut: "Alt+→"
             visible: root.showNavigation
             menuEnabled: root.canGoForward
             onClicked: { root.close(); root.forwardRequested() }
         }
         PageAction {
-            text: "Actualiser"
+            text: "Reload"
             shortcut: "Ctrl+R"
             visible: root.showNavigation
             onClicked: { root.close(); root.reloadRequested() }
@@ -417,17 +417,17 @@ ContextMenuPopup {
             visible: root.showWebTools
         }
         PageAction {
-            text: "Enregistrer sous..."
+            text: "Save page as..."
             visible: root.showWebTools
             onClicked: { root.close(); root.savePageRequested() }
         }
         PageAction {
-            text: "Imprimer..."
+            text: "Print..."
             visible: root.showWebTools
             onClicked: { root.close(); root.printPageRequested() }
         }
         PageAction {
-            text: "Caster..."
+            text: "Cast..."
             visible: root.showWebTools
             onClicked: { root.close(); root.castRequested() }
         }
@@ -440,12 +440,12 @@ ContextMenuPopup {
             visible: root.showWebTools
         }
         PageAction {
-            text: "Afficher le code source de la page"
+            text: "View page source"
             visible: root.showWebTools
             onClicked: { root.close(); root.viewSourceRequested() }
         }
         PageAction {
-            text: "Inspecter"
+            text: "Inspect"
             visible: root.showWebTools
             onClicked: { root.close(); root.inspectRequested() }
         }

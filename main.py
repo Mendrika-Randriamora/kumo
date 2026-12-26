@@ -8,8 +8,8 @@ from PySide6.QtWebEngineQuick import QtWebEngineQuick
 from PySide6.QtWebEngineCore import QWebEngineScript
 from PySide6.QtWebSockets import QWebSocket
 
-# Propage le thème de Kumo (prefers-color-scheme) aux pages WebEngine via le
-# protocole DevTools, Qt WebEngine ne mettant pas à jour les vues existantes.
+# Propagates Kumo's theme (prefers-color-scheme) to WebEngine pages via the
+# DevTools protocol, since Qt WebEngine does not update existing views.
 class WebThemeBridge(QObject):
     def __init__(self, port, parent=None):
         super().__init__(parent)
@@ -93,13 +93,13 @@ QIcon.setThemeSearchPaths(QIcon.themeSearchPaths() + [
 ])
 QIcon.setThemeName("Adwaita")
 
-# Presse-papiers fiable (les TextEdit cachés QML peuvent perdre leur sélection).
+# Reliable clipboard (hidden QML TextEdits can lose their selection).
 class ClipboardBridge(QObject):
     @Slot(str)
     def copyText(self, text):
         QGuiApplication.clipboard().setText(text or "")
 
-# Barre de défilement ultra-fine (2 px) appliquée à toutes les pages WebEngine.
+# Ultra-thin scrollbar (2 px) applied to all WebEngine pages.
 def make_thin_scrollbar_script():
     css = """
     ::-webkit-scrollbar {

@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Window
 import QtWebEngine
 
-// Fenêtre de navigation autonome (nouvelle fenêtre ou fenêtre privée).
+// Standalone browsing window (new window or private window).
 Window {
     id: win
     width: 1000
@@ -10,7 +10,7 @@ Window {
     visible: true
     color: win.browser ? win.browser.bg : "#222226"
     title: (web.title !== "" ? web.title : "Kumo")
-        + (win.privateWindow ? " — Fenêtre privée" : "")
+        + (win.privateWindow ? " — Private window" : "")
 
     property var browser: null
     property var webProfileRef: null

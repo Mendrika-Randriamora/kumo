@@ -9,13 +9,13 @@ ContextMenuPopup {
         id: theme
     }
 
-    // —— Propriétés ——
+    // —— Properties ——
     property string tabId: ""
     property var workspaceList: []
     property int essentialsCount: 6
     property int essentialsMax: 12
 
-    // —— Signaux typés ——
+    // —— Typed signals ——
     signal moveTabToSpace(string space, string tabId)
     signal moveTabToPosition(string position, string tabId)
 
@@ -23,8 +23,8 @@ ContextMenuPopup {
         id: col
         spacing: 0
 
-        // ——— Section 1 : profil actif & espaces/groupes ———
-        // En-tête (non cliquable)
+        // ——— Section 1: active profile & spaces/groups ———
+        // Header (not clickable)
         ContextMenuItem {
             text: "Default Profile"
             header: true
@@ -37,7 +37,7 @@ ContextMenuPopup {
             onClicked: root.moveTabToSpace("Essentials", root.tabId)
         }
         ContextMenuItem {
-            text: "Aucun autre workspace"
+            text: "No other workspace"
             visible: root.workspaceList.length === 0
             menuEnabled: false
         }
@@ -51,7 +51,7 @@ ContextMenuPopup {
             }
         }
 
-        // Filet
+        // Divider
         Rectangle {
             height: 1
             color: theme.separator
@@ -63,7 +63,7 @@ ContextMenuPopup {
             Layout.rightMargin: theme.spacingH
         }
 
-        // ——— Section 2 : position / fenêtre ———
+        // ——— Section 2: position / window ———
         ContextMenuItem {
             text: "Move to <u>S</u>tart"
             onClicked: root.moveTabToPosition("start", root.tabId)

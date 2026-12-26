@@ -4,15 +4,15 @@ import ".."
 
 SettingsSection {
     id: section
-    title: "Barre latérale"
-    description: "Comportement et contenu de la barre latérale."
+    title: "Sidebar"
+    description: "Behavior and content of the sidebar."
 
     SettingsRow {
         browser: section.browser
         SettingsToggle {
             browser: section.browser
-            title: "Ne pas masquer la barre latérale"
-            description: "La barre latérale reste toujours visible (Ctrl+S)."
+            title: "Never hide the sidebar"
+            description: "The sidebar always stays visible (Ctrl+S)."
             checked: section.browser.pinned
             onToggled: checked => section.browser.pinned = checked
         }
@@ -22,8 +22,8 @@ SettingsSection {
         divider: false
         SettingsToggle {
             browser: section.browser
-            title: "Afficher la liste des onglets"
-            description: "Affiche la liste détaillée des onglets dans la barre latérale."
+            title: "Show tab list"
+            description: "Show the detailed tab list in the sidebar."
             checked: section.browser.showTabs
             onToggled: checked => section.browser.showTabs = checked
         }

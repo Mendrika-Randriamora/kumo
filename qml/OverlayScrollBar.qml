@@ -4,8 +4,8 @@ import QtQuick.Controls
 ScrollBar {
     id: control
 
-    // Barre la plus fine possible : pilule visible de 2 px au repos,
-    // 4 px au survol, avec une marge minimale d'1 px sur les bords.
+    // Thinnest possible scrollbar: visible 2 px pill at rest,
+    // 4 px on hover, with a minimal 1 px margin on the edges.
     property real thinWidth: 4
     property real hoverWidth: 6
 
@@ -14,20 +14,20 @@ ScrollBar {
 
     padding: 1
 
-    // Animation fluide lors de l'élargissement au survol
+    // Smooth animation when widening on hover
     Behavior on implicitWidth { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
     Behavior on implicitHeight { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
 
-    // Le curseur (la pilule grise)
+    // The thumb (gray pill)
     contentItem: Rectangle {
         radius: width / 2
         color: control.pressed ? "#d1d1d6" : (control.hovered ? "#aeaeb2" : "#8e8e93")
 
-        // Visible pendant le scroll ou le survol, s'estompe au repos
+        // Visible while scrolling or hovering, fades out at rest
         opacity: (control.active || control.hovered || control.pressed) ? 0.85 : 0.0
         Behavior on opacity { NumberAnimation { duration: 250 } }
     }
 
-    // Fond totalement invisible (mode flottant)
+    // Completely invisible background (floating mode)
     background: Item {}
 }

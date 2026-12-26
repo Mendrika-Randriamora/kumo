@@ -46,7 +46,7 @@ Item {
         anchors.fill: parent
         spacing: 0
 
-        // Navigation latérale des paramètres
+        // Settings sidebar navigation
         Rectangle {
             Layout.preferredWidth: 256
             Layout.fillHeight: true
@@ -75,7 +75,7 @@ Item {
                         asynchronous: false
                     }
                     Text {
-                        text: "Paramètres"
+                        text: "Settings"
                         color: page.browser.fg
                         font.pixelSize: 24
                         font.bold: true
@@ -122,7 +122,7 @@ Item {
             }
         }
 
-        // Contenu des paramètres
+        // Settings content
         ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -158,7 +158,7 @@ Item {
                             Layout.fillWidth: true
                             background: Item {}
                             color: page.browser.fg
-                            placeholderText: "Rechercher dans les paramètres"
+                            placeholderText: "Search settings"
                             placeholderTextColor: page.browser.dim
                             selectByMouse: true
                             font.pixelSize: 13
@@ -216,7 +216,7 @@ Item {
                     Text {
                         visible: page.activeSection === ""
                         Layout.fillWidth: true
-                        text: "Aucun paramètre trouvé pour « " + page.query.trim() + " »"
+                        text: "No settings found for \"" + page.query.trim() + "\""
                         color: page.browser.dim
                         font.pixelSize: 14
                         horizontalAlignment: Text.AlignHCenter

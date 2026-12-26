@@ -31,4 +31,4 @@ python -m venv .venv
 - QML root properties (`dark`, `accent`, `bg`, `side`, `pop`, `hi`, `fg`, `dim`, `current`, `view`, `pinned`, `showTabs`, `tabs`, `settings`, and functions `newTab`, `closeTab`, `resolve`, `go`) are the shared API components rely on via their `browser` property. Renaming them breaks sibling QML files.
 - `resolve(text)` turns scheme-less input into `https://` URLs, `localhost` into `http://`, and everything else into a search using the configured search engine. Keep this as the single place that normalizes navigation input.
 - Create the shared web profile with `WebEngineProfilePrototype` (`instance()` called once in `Main.onCompleted`) and pass it to tabs — plain `WebEngineProfile` triggers Qt 6.9+ deprecation/storage warnings.
-- UI strings/comments are in French; match that style for new user-visible text.
+- UI strings/comments are in English; match that style for new user-visible text.

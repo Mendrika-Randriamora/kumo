@@ -9,13 +9,13 @@ Window {
     height: 700
     visible: true
     color: "#1e1e1e"
-    title: "Kumo — Test Menus Contextuels"
+    title: "Kumo — Context Menu Test"
 
     ColumnLayout {
         anchors.fill: parent
         spacing: 0
 
-        // ——— Barre latérale gauche (onglets) ———
+        // ——— Left sidebar (tabs) ———
         Rectangle {
             width: 250
             color: "#262729"
@@ -53,7 +53,7 @@ Window {
                             }
                         }
 
-                        // Clic droit sur un onglet → TabContextMenu
+                        // Right-click on a tab → TabContextMenu
                         MouseArea {
                             anchors.fill: parent
                             hoverEnabled: true
@@ -70,14 +70,14 @@ Window {
                                     }
                                     tabMenu.openAt(mouse.screenX, mouse.screenY)
                                 } else if (mouse.button === Qt.LeftButton) {
-                                    console.log("Onglet cliqué :", ["Tuta Mail", "Bandcamp", "Letterboxd", "Reddit"][index])
+                                    console.log("Tab clicked:", ["Tuta Mail", "Bandcamp", "Letterboxd", "Reddit"][index])
                                 }
                             }
                         }
                     }
                 }
 
-                // Bouton Nouvel onglet
+                // New tab button
                 Rectangle {
                     id: newTabRow
                     Layout.fillWidth: true
@@ -103,7 +103,7 @@ Window {
                         }
 
                         Text {
-                            text: "Nouvel onglet"
+                            text: "New tab"
                             color: "#f1f1f3"
                             font.pixelSize: 13
                             Layout.fillWidth: true
@@ -112,13 +112,13 @@ Window {
 
                     MouseArea {
                         anchors.fill: parent
-                        onClicked: console.log("Nouvel onglet")
+                        onClicked: console.log("New tab")
                     }
                 }
             }
         }
 
-        // ——— Zone principale droite ———
+        // ——— Right main area ———
         Rectangle {
             id: mainArea
             color: "#262729"
@@ -127,12 +127,12 @@ Window {
 
             Text {
                 anchors.centerIn: parent
-                text: "Zone principale — clic droit pour ouvrir le menu de page"
+                text: "Main area — right-click to open the page menu"
                 color: "#8e9095"
                 font.pixelSize: 14
             }
 
-            // Clic droit dans la zone principale → PageContextMenu
+            // Right-click in the main area → PageContextMenu
             MouseArea {
                 id: pageMouse
                 anchors.fill: parent
@@ -146,7 +146,7 @@ Window {
         }
     }
 
-    // ——— Menus contextuels (enfants de la fenêtre) ———
+    // ——— Context menus (children of the window) ———
     TabContextMenu {
         id: tabMenu
 

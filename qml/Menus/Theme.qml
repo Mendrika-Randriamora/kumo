@@ -1,7 +1,7 @@
 import QtQuick 2.0
 
 QtObject {
-    // —— Couleurs (thème sombre) ——
+    // —— Colors (dark theme) ——
     readonly property color bg: "#262729"
     readonly property color bgAlt: "#2b2c2f"
     readonly property color border: "#3a3c40"
@@ -15,20 +15,20 @@ QtObject {
     readonly property color badgeText: "#f1f1f3"
     readonly property color disabledText: "#8e9095"
 
-    // —— Rayons ——
+    // —— Radii ——
     readonly property int menuRadius: 10
     readonly property int itemRadius: 6
     readonly property int headerRadius: 8
     readonly property int badgeRadius: 8
 
-    // —— Espacements ——
+    // —— Spacing ——
     readonly property int spacingV: 6
     readonly property int spacingH: 8
     readonly property int padding: 10
     readonly property int itemHeight: 36
     readonly property int headerHeight: 34
 
-    // —— Tailles de police ——
+    // —— Font sizes ——
     readonly property int fontSize: 13
     readonly property int fontSizeSmall: 11
     readonly property int fontSizeHeader: 12

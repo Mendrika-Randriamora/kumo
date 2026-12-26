@@ -5,16 +5,16 @@ import "../settingsCatalog.js" as Catalog
 
 SettingsSection {
     id: section
-    title: "Apparence"
-    description: "Choisissez l’apparence de l’interface de Kumo."
+    title: "Appearance"
+    description: "Choose the appearance of the Kumo interface."
 
     SettingsRow {
         browser: section.browser
         divider: false
         SettingsChoice {
             browser: section.browser
-            title: "Thème"
-            description: "Couleurs de l’interface et des pages internes, et préférence clair/sombre transmise aux sites."
+            title: "Theme"
+            description: "Colors of the interface and internal pages, and light/dark preference passed to websites."
             options: Catalog.themes
             value: section.browser.settings.theme
             onSelected: value => section.browser.settings.theme = value

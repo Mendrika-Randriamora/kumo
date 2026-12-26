@@ -9,7 +9,7 @@ Popup {
     focus: true
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
 
-    // Position souhaitée (passée à openAt)
+    // Desired position (passed to openAt)
     property real desiredX: 0
     property real desiredY: 0
 
@@ -24,7 +24,7 @@ Popup {
         radius: theme.menuRadius
         layer.enabled: true
 
-        // Fermeture au clavier (Escape) — sur le fond car Popup n'est pas un Item
+        // Keyboard close (Escape) — on the background because Popup is not an Item
         Keys.onPressed: (event) => {
             if (event.key === Qt.Key_Escape) {
                 root.close()
@@ -33,9 +33,9 @@ Popup {
         }
     }
 
-    /// Origine (coordonnées fenêtre) de l'élément parent du Popup.
-    /// Un Popup imbriqué dans un autre Popup est rattaché au contentItem de
-    /// ce dernier : ses x/y sont donc relatifs à ce parent, pas à la fenêtre.
+    /// Window coordinates origin of the Popup's parent item.
+    /// A Popup nested in another Popup is attached to the contentItem of
+    /// the latter: its x/y are therefore relative to that parent, not the window.
     function parentOrigin() {
         if (root.parent && typeof root.parent.mapToItem === "function") {
             const p = root.parent.mapToItem(null, 0, 0)
@@ -53,12 +53,12 @@ Popup {
         return { width: 0, height: 0 }
     }
 
-    /// Position du menu dans le repère de la fenêtre.
+    /// Position of the menu in window coordinates.
     function sceneX() { return parentOrigin().x + root.x }
     function sceneY() { return parentOrigin().y + root.y }
 
-    /// Place le menu à la position (x, y) exprimée en coordonnées fenêtre,
-    /// en le clampant pour éviter tout débordement hors de la fenêtre.
+    /// Places the menu at position (x, y) expressed in window coordinates,
+    /// clamping it to avoid overflowing outside the window.
     function applyPosition(x, y) {
         const origin = parentOrigin()
         const win = windowSize()
@@ -81,7 +81,7 @@ Popup {
         root.y = sy - origin.y
     }
 
-    /// Ouvre le menu à la position (x, y) du curseur (coordonnées fenêtre).
+    /// Opens the menu at cursor position (x, y) (window coordinates).
     function openAt(x, y) {
         const px = Number.isFinite(x) ? x : 0
         const py = Number.isFinite(y) ? y : 0
@@ -91,8 +91,8 @@ Popup {
         root.open()
     }
 
-    /// Ouvre un sous-menu à côté du menu parent, aligné verticalement sur
-    /// l'entrée qui l'a déclenché. Bascule à gauche s'il manque de place.
+    /// Opens a submenu next to the parent menu, vertically aligned with
+    /// the entry that triggered it. Flips left if there is not enough room.
     function openNextTo(anchorItem, parentMenu, preferRight) {
         const anchor = anchorItem.mapToItem(null, 0, 0)
         const win = windowSize()
@@ -115,8 +115,8 @@ Popup {
             }
         }
 
-        // Aligné sur le haut de l'entrée déclenchante ; si le sous-menu
-        // dépasse en bas, on l'aligne sur le bas de cette entrée.
+        // Aligned to the top of the triggering entry; if the submenu
+        // overflows at the bottom, align it to the bottom of that entry.
         const h = root.height > 0 ? root.height : root.implicitHeight
         let y = anchor.y
         if (win.height > 0 && y + h > win.height) {
@@ -132,7 +132,7 @@ Popup {
     }
 
     onOpened: {
-        // Attendre que le layout du contenu soit calculé avant de clamper
+        // Wait for the content layout to be computed before clamping
         clampTimer.restart()
     }
 

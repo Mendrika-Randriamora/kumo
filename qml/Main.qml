@@ -23,12 +23,12 @@ Window {
     readonly property color side: dark ? "#2e2e32" : "#ebebed"
     readonly property var workspaceColorMap: ({
         "violet": dark ? "#2f2638" : "#ece4f6",
-        "bleu": dark ? "#1f2c3b" : "#dfeaf6",
+        "blue": dark ? "#1f2c3b" : "#dfeaf6",
         "turquoise": dark ? "#1e3535" : "#dceeed",
-        "vert": dark ? "#213429" : "#e0f0e2",
-        "ambre": dark ? "#3a2f20" : "#f5ead8",
+        "green": dark ? "#213429" : "#e0f0e2",
+        "amber": dark ? "#3a2f20" : "#f5ead8",
         "rose": dark ? "#3b242b" : "#f7e1e5",
-        "ardoise": dark ? "#2a2a2e" : "#e4e4e7"
+        "slate": dark ? "#2a2a2e" : "#e4e4e7"
     })
     readonly property color activeSidebarColor: {
         if (currentWorkspace >= 0 && currentWorkspace < workspaceModel.count) {
@@ -38,9 +38,9 @@ Window {
         return side
     }
     readonly property var workspaceColorChoices: {
-        const keys = ["violet", "bleu", "turquoise", "vert", "ambre", "rose", "ardoise"]
-        const labels = ["Violet", "Bleu", "Turquoise", "Vert", "Ambre", "Rose", "Ardoise"]
-        const out = [{ value: "", color: side, label: "Défaut" }]
+        const keys = ["violet", "blue", "turquoise", "green", "amber", "rose", "slate"]
+        const labels = ["Violet", "Blue", "Turquoise", "Green", "Amber", "Rose", "Slate"]
+        const out = [{ value: "", color: side, label: "Default" }]
         for (let i = 0; i < keys.length; i++)
             out.push({ value: keys[i], color: workspaceColorMap[keys[i]], label: labels[i] })
         return out
@@ -72,7 +72,7 @@ Window {
     property var pendingDownload: null
     property int downloadSeq: 0
     property var activeDownloadInfo: null
-    // Média en cours (barre de contrôle de la barre latérale)
+    // Current media (sidebar control bar)
     property string mediaTabId: ""
     property bool mediaAvailable: false
     property bool mediaPlaying: false
@@ -128,7 +128,7 @@ Window {
         tabModel.append({
             id: "tab_" + Date.now() + "_" + tabModel.count,
             startUrl: u,
-            title: title || "Nouvel onglet",
+            title: title || "New tab",
             icon: "",
             audible: false,
             url: u,
@@ -144,13 +144,13 @@ Window {
             openLibrary()
             return
         }
-        const i = addTab(url, "normal", "Nouvel onglet")
+        const i = addTab(url, "normal", "New tab")
         current = i
         sync()
     }
-    /// Workspace initial : 6 Essentials + 1 onglet épinglé (page d'accueil).
+    /// Initial workspace: 6 Essentials + 1 pinned tab (home page).
     function createDefaultWorkspace() {
-        workspaceModel.append({ wsId: "ws_personal", name: "Personnel", sidebarColor: "" })
+        workspaceModel.append({ wsId: "ws_personal", name: "Personal", sidebarColor: "" })
         currentWorkspace = 0
         activeWorkspaceId = "ws_personal"
         const defaults = (typeof bookmarks !== "undefined" && bookmarks) ? bookmarks : []
@@ -159,7 +159,7 @@ Window {
             const b = essentials[i]
             addTab(b.url || "", "essential", b.title || "Essentials")
         }
-        const pinnedIndex = addTab(settings.homePage, "pinned", "Accueil")
+        const pinnedIndex = addTab(settings.homePage, "pinned", "Home")
         current = pinnedIndex
         updateTabCounts()
         sync()
@@ -187,14 +187,14 @@ Window {
     function openWorkspaceDialog() {
         workspaceDialog.openForNew()
     }
-    /// Ouvre le dialogue de création, ou crée directement si un nom est fourni.
+    /// Opens the creation dialog, or creates directly if a name is provided.
     function addWorkspace(name, sidebarColor) {
         if (typeof name === "string" && name.trim() !== "")
             return createWorkspace(name, sidebarColor)
         openWorkspaceDialog()
         return -1
     }
-    /// Crée un workspace avec le nom et la couleur de barre latérale choisis.
+    /// Creates a workspace with the chosen name and sidebar color.
     function createWorkspace(name, sidebarColor) {
         const n = String(name || "").trim()
         if (n === "") return -1
@@ -206,9 +206,9 @@ Window {
             name: n,
             sidebarColor: String(sidebarColor || "")
         })
-        const pinnedIndex = addTab(settings.homePage, "pinned", "Accueil", id)
+        const pinnedIndex = addTab(settings.homePage, "pinned", "Home", id)
         const pinnedId = tabModel.get(pinnedIndex).id
-        // Depuis la Librairie, créer un workspace ne quitte pas la vue.
+        // From the Library, creating a workspace does not leave the view.
         if (!libraryActive)
             activateWorkspace(index, pinnedId)
         return index
@@ -216,7 +216,7 @@ Window {
     function isLibraryUrl(u) {
         return /^kumo:\/\/library\/?(?:[?#].*)?$/i.test(String(u || ""))
     }
-    /// Affiche la Librairie en plein écran, hors workspace.
+    /// Shows the Library full screen, outside the workspace.
     function openLibrary() {
         if (!libraryActive) {
             libraryReturnWorkspaceId = activeWorkspaceId
@@ -227,12 +227,12 @@ Window {
         }
         libraryActive = true
     }
-    /// Ouvre les paramètres dans la Librairie sans quitter cette vue.
+    /// Opens settings in the Library without leaving this view.
     function openSettings() {
         openLibrary()
         libraryView.showSettings()
     }
-    /// Revient au workspace actif avant l'ouverture de la Librairie.
+    /// Returns to the active workspace before opening the Library.
     function returnToWorkspace() {
         if (!libraryActive) return
         libraryActive = false
@@ -257,7 +257,7 @@ Window {
         if (n === "") return
         workspaceModel.setProperty(index, "name", n)
     }
-    /// Bascule vers un workspace en mémorisant l'onglet actif de chacun.
+    /// Switches to a workspace while remembering each one's active tab.
     function activateWorkspace(index, tabId) {
         if (index < 0 || index >= workspaceModel.count) return
         const fromWorkspace = currentWorkspace
@@ -300,7 +300,7 @@ Window {
             }
         }
         if (target < 0)
-            target = addTab("", "normal", "Nouvel onglet", activeWorkspaceId)
+            target = addTab("", "normal", "New tab", activeWorkspaceId)
         current = target
         updateTabCounts()
         sync()
@@ -385,7 +385,7 @@ Window {
                 if (tabModel.get(k).workspaceId === activeWorkspaceId) { target = k; break }
             }
             if (target < 0)
-                target = addTab("", "normal", "Nouvel onglet", activeWorkspaceId)
+                target = addTab("", "normal", "New tab", activeWorkspaceId)
             current = target
         }
         const map = Object.assign({}, workspaceActiveTab)
@@ -400,13 +400,13 @@ Window {
         activateWorkspace(index, tabId)
         libraryActive = false
     }
-    /// Ouvre un workspace depuis la Librairie (double-clic sur sa carte).
+    /// Opens a workspace from the Library (double-click on its card).
     function openWorkspace(index) {
         if (index < 0 || index >= workspaceModel.count) return
         activateWorkspace(index)
         libraryActive = false
     }
-    /// Réorganise les workspaces (glisser-déposer depuis la Librairie).
+    /// Reorders workspaces (drag and drop from the Library).
     function moveWorkspace(from, to) {
         if (from < 0 || from >= workspaceModel.count) return
         if (to < 0 || to >= workspaceModel.count) return
@@ -445,7 +445,7 @@ Window {
         pinnedTabCount = pinnedTabs
         tabRevision++
     }
-    /// Change l'état d'un onglet : "normal", "pinned" ou "essential".
+    /// Changes a tab's state: "normal", "pinned" or "essential".
     function setTabKind(tabId, kind) {
         const i = tabIndexById(tabId)
         if (i < 0) return
@@ -473,7 +473,7 @@ Window {
         if (i < 0 || i >= tabModel.count) return
         const closing = tabModel.get(i)
         const kind = closing.kind || "normal"
-        // Les onglets épinglés/essentiels ne se ferment pas par raccourci
+        // Pinned/essential tabs cannot be closed by shortcut
         if (!force && kind !== "normal") return
         const closingItem = views.itemAt(i)
         if (closingItem) closeDevToolsForTab(closingItem)
@@ -493,7 +493,7 @@ Window {
                 }
             }
             if (remaining === 0 && wsId === activeWorkspaceId) {
-                target = addTab("", "normal", "Nouvel onglet", activeWorkspaceId)
+                target = addTab("", "normal", "New tab", activeWorkspaceId)
                 palette.show(true)
             }
             current = target
@@ -597,15 +597,15 @@ Window {
                 onWindowCloseRequested: root.closeTab(index)
                 onPdfPrintingFinished: (filePath, success) => {
                     if (success)
-                        root.notify("PDF enregistré : " + root.localPathFromUrl(filePath))
+                        root.notify("PDF saved: " + root.localPathFromUrl(filePath))
                     else
-                        root.notify("Échec de l’export PDF.")
+                        root.notify("PDF export failed.")
                 }
             }
         }
     }
 
-    // Zone de survol sur le bord gauche
+    // Hover zone on the left edge
     Item {
         width: 6; height: parent.height
         visible: !root.libraryActive
@@ -633,7 +633,7 @@ Window {
         else hideTimer.restart()
     }
 
-    // Redimensionnement (droite, bas, coin)
+    // Resizing (right, bottom, corner)
     MouseArea { z: 500; anchors.right: parent.right; width: 4; height: parent.height; cursorShape: Qt.SizeHorCursor; onPressed: root.startSystemResize(Qt.RightEdge) }
     MouseArea { z: 500; anchors.bottom: parent.bottom; height: 4; width: parent.width; cursorShape: Qt.SizeVerCursor; onPressed: root.startSystemResize(Qt.BottomEdge) }
     MouseArea { z: 500; anchors.right: parent.right; anchors.bottom: parent.bottom; width: 12; height: 12; cursorShape: Qt.SizeFDiagCursor; onPressed: root.startSystemResize(Qt.RightEdge | Qt.BottomEdge) }
@@ -662,7 +662,7 @@ Window {
         anchors.rightMargin: 8
     }
 
-    // Écran de démarrage : logo centré seul, fond adapté au thème.
+    // Splash screen: centered logo only, background adapted to theme.
     Rectangle {
         id: splash
         anchors.fill: parent
@@ -672,7 +672,7 @@ Window {
         color: root.dark ? root.side : "#ffffff"
         Behavior on opacity { NumberAnimation { duration: 380; easing.type: Easing.InOutQuad } }
 
-        // Bloque les interactions avec l'interface pendant le splash.
+        // Blocks interaction with the interface during splash.
         MouseArea {
             anchors.fill: parent
             acceptedButtons: Qt.AllButtons
@@ -712,7 +712,7 @@ Window {
     Shortcut { sequence: "F11"; onActivated: root.visibility === Window.Maximized ? root.showNormal() : root.showMaximized() }
     Shortcut { sequence: "Ctrl+Q"; onActivated: Qt.quit() }
 
-    // —— Menus contextuels ——
+    // —— Context menus ——
     PageContextMenu {
         id: pageContextMenu
         onBackRequested: root.pageGoBack()
@@ -720,7 +720,7 @@ Window {
         onReloadRequested: root.pageReload()
         onSavePageRequested: root.askSavePage()
         onPrintPageRequested: root.askPrintPage()
-        onCastRequested: root.notify("Caster : aucun appareil compatible détecté.")
+        onCastRequested: root.notify("Cast: no compatible device detected.")
         onTranslateRequested: (targetCode) => root.translatePage(targetCode)
         onViewSourceRequested: root.viewPageSource()
         onInspectRequested: root.openDevTools()
@@ -733,13 +733,13 @@ Window {
         onOpenLinkInNewTabRequested: (url) => root.openUrlInNewTab(url)
         onOpenLinkInNewWindowRequested: (url) => root.openExternalWindow(url, false)
         onOpenLinkInPrivateWindowRequested: (url) => root.openExternalWindow(url, true)
-        onCopyLinkUrlRequested: (url) => root.copyWithNotice(url, "Adresse du lien copiée.")
+        onCopyLinkUrlRequested: (url) => root.copyWithNotice(url, "Link address copied.")
         onSaveLinkRequested: (url) => root.askSaveLink(url)
 
         onOpenImageInNewTabRequested: (url) => root.openUrlInNewTab(url)
         onSaveImageRequested: (url) => root.askSaveImage(url)
         onCopyImageRequested: root.pageWebAction(WebEngineView.CopyImageToClipboard)
-        onCopyImageUrlRequested: (url) => root.copyWithNotice(url, "Adresse de l’image copiée.")
+        onCopyImageUrlRequested: (url) => root.copyWithNotice(url, "Image address copied.")
         onSearchImageRequested: (url) => root.searchImage(url)
 
         onToggleMediaPlayRequested: root.pageWebAction(WebEngineView.ToggleMediaPlayPause)
@@ -748,7 +748,7 @@ Window {
         onToggleMediaControlsRequested: root.pageWebAction(WebEngineView.ToggleMediaControls)
         onTogglePictureInPictureRequested: (url) => root.togglePictureInPicture(url)
         onSaveMediaRequested: (url) => root.askSaveMedia(url)
-        onCopyMediaUrlRequested: (url) => root.copyWithNotice(url, "Adresse du média copiée.")
+        onCopyMediaUrlRequested: (url) => root.copyWithNotice(url, "Media address copied.")
 
         onUndoRequested: root.pageWebAction(WebEngineView.Undo)
         onRedoRequested: root.pageWebAction(WebEngineView.Redo)
@@ -758,7 +758,7 @@ Window {
         onDeleteRequested: root.pageDeleteSelection()
         onSelectAllRequested: root.pageWebAction(WebEngineView.SelectAll)
 
-        // Compatibilité avec les anciens signaux
+        // Compatibility with legacy signals
         onBookmarkToggled: (bookmarked) => {
             if (root.view)
                 console.log("[Page] Bookmark toggled:", bookmarked, "for", root.view.url.toString())
@@ -795,7 +795,7 @@ Window {
         onResetPinnedTabRequested: (tabId) => root.resetPinnedTab(tabId)
     }
 
-    /// Ouvre le menu contextuel de page à la position (x, y) du curseur.
+    /// Opens the page context menu at cursor position (x, y).
     function openPageContextMenu(x, y, data, sourceTab) {
         const tab = sourceTab || view
         pageMenuTab = tab
@@ -813,7 +813,7 @@ Window {
         pageContextMenu.openAt(x, y)
     }
 
-    /// Met à jour la langue affichée dans le menu si la détection arrive après son ouverture.
+    /// Updates the language displayed in the menu if detection arrives after opening.
     function updatePageMenuLanguage(tab, language) {
         if (pageMenuTab !== tab || !pageContextMenu.visible || !pageMenuData)
             return
@@ -824,7 +824,7 @@ Window {
         pageContextMenu.data = updated
     }
 
-    // —— Actions du menu contextuel de page ——
+    // —— Page context menu actions ——
     function pageTarget() {
         return pageMenuTab ? pageMenuTab : view
     }
@@ -891,7 +891,7 @@ Window {
         const clean = String(text || "").trim().replace(/\s+/g, " ")
         if (clean === "") return
         copyText(base + "#:~:text=" + encodeURIComponent(clean))
-        notify("Lien vers la sélection copié.")
+        notify("Link to selection copied.")
     }
     function readAloud(text) {
         const t = String(text || "").trim()
@@ -901,15 +901,15 @@ Window {
             return
         }
         if (typeof speech.availableEngines === "function" && speech.availableEngines().length === 0) {
-            notify("Synthèse vocale indisponible.")
+            notify("Text-to-speech unavailable.")
             return
         }
         try {
             speech.stop()
             speech.say(t)
-            notify("Lecture à voix haute…")
+            notify("Reading aloud…")
         } catch (e) {
-            notify("Synthèse vocale indisponible.")
+            notify("Text-to-speech unavailable.")
         }
     }
     function translatePage(targetCode) {
@@ -918,7 +918,7 @@ Window {
         const pageUrl = String(data.pageUrl || (tab ? tab.url.toString() : ""))
         if (pageUrl === "") return
         const tl = targetCode === "en" ? "en" : "fr"
-        newTab("https://translate.google.com/translate?hl=fr&sl=auto&tl=" + tl + "&u=" + encodeURIComponent(pageUrl))
+        newTab("https://translate.google.com/translate?hl=en&sl=auto&tl=" + tl + "&u=" + encodeURIComponent(pageUrl))
     }
     function viewPageSource() {
         const tab = pageTarget()
@@ -938,11 +938,11 @@ Window {
         if (!tab) return
         tab.togglePictureInPicture(mediaUrl, function(result) {
             if (result === "no-video")
-                root.notify("Aucune vidéo à afficher en image dans l’image.")
+                root.notify("No video available for Picture-in-Picture.")
             else if (result === "unsupported")
-                root.notify("Image dans l’image non prise en charge par ce lecteur.")
+                root.notify("Picture-in-Picture not supported by this player.")
             else if (result === "rejected")
-                root.notify("Image dans l’image indisponible pour cette vidéo.")
+                root.notify("Picture-in-Picture unavailable for this video.")
         })
     }
 
@@ -1072,7 +1072,7 @@ Window {
         tabView.runJavaScript(mediaCommandScript(action))
         mediaCommandTimer.restart()
     }
-    /// Affiche l’onglet qui joue le média en cours (quitte la Librairie si besoin).
+    /// Shows the tab playing the current media (leaves the Library if needed).
     function openMediaTab() {
         const index = tabIndexById(mediaTabId)
         if (index < 0) return
@@ -1089,8 +1089,8 @@ Window {
     function createExternalWindow(url, isPrivate) {
         const comp = Qt.createComponent("ExternalWindow.qml")
         if (!comp || comp.status === Component.Error) {
-            if (comp) console.log("[Window] erreur:", comp.errorString())
-            notify("Impossible d’ouvrir une nouvelle fenêtre.")
+            if (comp) console.log("[Window] error:", comp.errorString())
+            notify("Unable to open a new window.")
             return null
         }
         const w = comp.createObject(root, {
@@ -1100,7 +1100,7 @@ Window {
             initialUrl: String(url || "")
         })
         if (!w) {
-            notify("Impossible d’ouvrir une nouvelle fenêtre.")
+            notify("Unable to open a new window.")
             return null
         }
         externalWindows = externalWindows.concat([w])
@@ -1127,8 +1127,8 @@ Window {
         }
         const comp = Qt.createComponent("DevToolsWindow.qml")
         if (!comp || comp.status === Component.Error) {
-            if (comp) console.log("[DevTools] erreur:", comp.errorString())
-            notify("Impossible d’ouvrir les outils de développement.")
+            if (comp) console.log("[DevTools] error:", comp.errorString())
+            notify("Unable to open developer tools.")
             return
         }
         const w = comp.createObject(root, {
@@ -1137,7 +1137,7 @@ Window {
             targetView: tab.webView
         })
         if (!w) {
-            notify("Impossible d’ouvrir les outils de développement.")
+            notify("Unable to open developer tools.")
             return
         }
         devToolsWindows = devToolsWindows.concat([w])
@@ -1200,7 +1200,7 @@ Window {
             base = base.replace(/[\\/:*?"<>|]+/g, "_").trim()
         }
         if (base === "" || base === "." || base === "..")
-            base = fallback || "fichier"
+            base = fallback || "file"
         if (fallbackExt && !/\.[a-z0-9]{1,8}$/i.test(base))
             base += "." + fallbackExt
         return base
@@ -1227,33 +1227,33 @@ Window {
     function askSavePage() {
         const tab = pageTarget()
         if (!tab || tab.showingInternal) {
-            notify("Enregistrement indisponible pour cette page.")
+            notify("Saving is unavailable for this page.")
             return
         }
         const name = safeName(tab.title || "page", "page") + ".html"
-        prepareSaveDialog("page", "", "Enregistrer la page sous...", ["Page web complète (*.html)"], "html", name)
+        prepareSaveDialog("page", "", "Save page as...", ["Complete webpage (*.html)"], "html", name)
     }
     function askPrintPage() {
         const tab = pageTarget()
         if (!tab || tab.showingInternal) {
-            notify("Impression indisponible pour cette page.")
+            notify("Printing is unavailable for this page.")
             return
         }
         const name = safeName(tab.title || "page", "page") + ".pdf"
-        prepareSaveDialog("pdf", "", "Imprimer en PDF", ["Document PDF (*.pdf)"], "pdf", name)
+        prepareSaveDialog("pdf", "", "Print to PDF", ["PDF document (*.pdf)"], "pdf", name)
     }
     function askSaveLink(url) {
         const u = String(url || "")
         if (u === "") return
-        const name = suggestedNameFromUrl(u, "lien", "")
-        prepareSaveDialog("link", u, "Enregistrer le lien sous...", ["Tous les fichiers (*)"], "", name)
+        const name = suggestedNameFromUrl(u, "link", "")
+        prepareSaveDialog("link", u, "Save link as...", ["All files (*)"], "", name)
     }
     function askSaveImage(url) {
         const u = String(url || "")
         if (u === "") return
         const name = suggestedNameFromUrl(u, "image", "png")
-        prepareSaveDialog("image", u, "Enregistrer l’image sous...",
-            ["Images (*.png *.jpg *.jpeg *.gif *.webp *.svg *.bmp *.ico *.avif)", "Tous les fichiers (*)"],
+        prepareSaveDialog("image", u, "Save image as...",
+            ["Images (*.png *.jpg *.jpeg *.gif *.webp *.svg *.bmp *.ico *.avif)", "All files (*)"],
             extensionOf(name, "png"), name)
     }
     function askSaveMedia(url) {
@@ -1264,8 +1264,8 @@ Window {
         const fallback = isVideo ? "video" : "audio"
         const ext = isVideo ? "mp4" : "mp3"
         const name = suggestedNameFromUrl(u, fallback, ext)
-        prepareSaveDialog("media", u, isVideo ? "Enregistrer la vidéo sous..." : "Enregistrer l’audio sous...",
-            ["Tous les fichiers (*)"], ext, name)
+        prepareSaveDialog("media", u, isVideo ? "Save video as..." : "Save audio as...",
+            ["All files (*)"], ext, name)
     }
     function handleSaveDialogAccepted(purpose, sourceUrl, fileUrl) {
         const path = localPathFromUrl(fileUrl)
@@ -1275,13 +1275,13 @@ Window {
         const parts = splitPath(path)
         const tab = pageTarget()
         if (purpose === "page") {
-            if (!tab) { notify("Onglet introuvable."); return }
+            if (!tab) { notify("Tab not found."); return }
             tab.savePage(path)
-            notify("Page enregistrée : " + parts.name)
+            notify("Page saved: " + parts.name)
         } else if (purpose === "pdf") {
-            if (!tab) { notify("Onglet introuvable."); return }
+            if (!tab) { notify("Tab not found."); return }
             tab.printToPdf(path)
-            notify("Export PDF en cours : " + parts.name)
+            notify("PDF export in progress: " + parts.name)
         } else if (purpose === "link" || purpose === "image" || purpose === "media") {
             startDownload(purpose, sourceUrl, parts.dir, parts.name)
         }
@@ -1289,7 +1289,7 @@ Window {
     function startDownload(kind, url, directory, fileName) {
         const tab = pageTarget()
         if (!tab) {
-            notify("Onglet introuvable.")
+            notify("Tab not found.")
             return
         }
         pendingDownload = { kind: kind, url: url || "", directory: directory || "", fileName: fileName || "" }
@@ -1308,7 +1308,7 @@ Window {
             if (d.finished || d.failed) continue
             info = {
                 key: d.key,
-                name: String(d.name || "Téléchargement"),
+                name: String(d.name || "Download"),
                 received: Number(d.received || 0),
                 total: Number(d.total || 0)
             }
@@ -1321,7 +1321,7 @@ Window {
         const key = "dl_" + (++root.downloadSeq)
         downloadModel.insert(0, {
             key: key,
-            name: String(download.downloadFileName || fallbackName || download.suggestedFileName || "Téléchargement"),
+            name: String(download.downloadFileName || fallbackName || download.suggestedFileName || "Download"),
             url: download.url ? download.url.toString() : "",
             directory: String(download.downloadDirectory || ""),
             received: Number(download.receivedBytes || 0),
@@ -1333,7 +1333,7 @@ Window {
             for (let i = 0; i < downloadModel.count; i++) {
                 if (downloadModel.get(i).key !== key) continue
                 downloadModel.setProperty(i, "name",
-                    String(download.downloadFileName || fallbackName || download.suggestedFileName || "Téléchargement"))
+                    String(download.downloadFileName || fallbackName || download.suggestedFileName || "Download"))
                 downloadModel.setProperty(i, "directory", String(download.downloadDirectory || ""))
                 downloadModel.setProperty(i, "received", Number(download.receivedBytes || 0))
                 downloadModel.setProperty(i, "total", Number(download.totalBytes || 0))
@@ -1368,14 +1368,14 @@ Window {
         try {
             download.accept()
         } catch (e) {
-            console.log("[Download] impossible d’accepter le téléchargement :", e)
+            console.log("[Download] unable to accept download:", e)
         }
         const name = download.downloadFileName || download.suggestedFileName || ""
         root.trackDownload(download, name)
-        notify(name !== "" ? "Téléchargement démarré : " + name : "Téléchargement démarré.")
+        notify(name !== "" ? "Download started: " + name : "Download started.")
     }
 
-    /// Ouvre le menu contextuel d'onglet pour l'onglet donné à la position (x, y).
+    /// Opens the tab context menu for the given tab at position (x, y).
     function openTabContextMenu(tabData, x, y) {
         tabContextMenu.tabData = tabData
         const wsList = []
@@ -1394,7 +1394,7 @@ Window {
 
     TextToSpeech {
         id: speech
-        locale: Qt.locale("fr_FR")
+        locale: Qt.locale("en_US")
         onStateChanged: (state) => {
             root.speechActive = state === TextToSpeech.Speaking
                 || state === TextToSpeech.Synthesizing
@@ -1444,9 +1444,9 @@ Window {
         property string purpose: ""
         property string sourceUrl: ""
         fileMode: FileDialog.SaveFile
-        title: "Enregistrer sous"
-        acceptLabel: "Enregistrer"
-        rejectLabel: "Annuler"
+        title: "Save as"
+        acceptLabel: "Save"
+        rejectLabel: "Cancel"
         onAccepted: root.handleSaveDialogAccepted(purpose, sourceUrl, selectedFile)
         onRejected: {
             saveFileDialog.purpose = ""

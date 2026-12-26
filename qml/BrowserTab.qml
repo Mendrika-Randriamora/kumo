@@ -10,8 +10,8 @@ Item {
 
     readonly property bool showingInternal: KumoRouter.isInternal(url)
     readonly property string title: showingInternal
-        ? (KumoRouter.normalize(url) === "settings" ? "Paramètres — Kumo" : "Kumo")
-        : (web.title !== "" ? web.title : "Nouvel onglet")
+        ? (KumoRouter.normalize(url) === "settings" ? "Settings — Kumo" : "Kumo")
+        : (web.title !== "" ? web.title : "New tab")
     readonly property string icon: showingInternal ? "" : web.icon.toString()
     readonly property bool audible: !showingInternal && web.recentlyAudible
     readonly property bool canGoBack: showingInternal ? true : web.canGoBack
@@ -191,7 +191,7 @@ Item {
         }
         onPdfPrintingFinished: (filePath, success) => tab.pdfPrintingFinished(filePath, success)
         onContextMenuRequested: request => {
-            // Supprime le menu par défaut de Chromium et affiche le nôtre
+            // Removes Chromium's default menu and shows ours
             request.accepted = true
             const p = web.mapToItem(null, request.position.x, request.position.y)
             tab.updatePageLanguage()
@@ -223,7 +223,7 @@ Item {
         }
     }
 
-    // Pages internes kumo://
+    // kumo:// internal pages
     Item {
         anchors.fill: parent
         visible: tab.showingInternal
@@ -233,7 +233,7 @@ Item {
             anchors.fill: parent
         }
 
-        // Clic droit sur les pages internes : menu contextuel de page
+        // Right-click on internal pages: page context menu
         MouseArea {
             id: internalContextMouse
             anchors.fill: parent
@@ -245,7 +245,7 @@ Item {
                     mouse.accepted = true
                 }
             }
-            // Ne pas bloquer le défilement de la page interne
+            // Do not block scrolling of the internal page
             onWheel: (wheel) => { wheel.accepted = false }
         }
     }

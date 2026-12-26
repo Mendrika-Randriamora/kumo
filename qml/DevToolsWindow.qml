@@ -2,13 +2,13 @@ import QtQuick
 import QtQuick.Window
 import QtWebEngine
 
-// Fenêtre DevTools (Inspecter) rattachée à l'onglet ciblé.
+// DevTools (Inspect) window attached to the target tab.
 Window {
     id: win
     width: 980
     height: 640
     visible: true
-    title: "Outils de développement — Kumo"
+    title: "Developer Tools — Kumo"
     color: win.browser ? win.browser.bg : "#202124"
 
     property var browser: null

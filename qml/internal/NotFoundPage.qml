@@ -13,14 +13,14 @@ Rectangle {
 
         Text {
             Layout.alignment: Qt.AlignHCenter
-            text: "Page Kumo introuvable"
+            text: "Kumo page not found"
             color: page.browser ? page.browser.fg : "#ffffff"
             font.pixelSize: 26
             font.bold: true
         }
         Text {
             Layout.alignment: Qt.AlignHCenter
-            text: "Cette adresse interne n’existe pas."
+            text: "This internal address does not exist."
             color: page.browser ? page.browser.dim : "#a5a5aa"
             font.pixelSize: 13
         }
@@ -35,7 +35,7 @@ Rectangle {
             Text {
                 id: settingsLabel
                 anchors.centerIn: parent
-                text: "Ouvrir les paramètres"
+                text: "Open settings"
                 color: page.browser.fg
                 font.pixelSize: 13
             }

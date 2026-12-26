@@ -26,11 +26,11 @@ Popup {
         const q = input.text.trim().toLowerCase()
         const match = s => s.toLowerCase().includes(q)
         const out = []
-        if (q) out.push({title: input.text, hint: "Ouvrir ou chercher", url: input.text, tab: -1})
+        if (q) out.push({title: input.text, hint: "Open or search", url: input.text, tab: -1})
         for (let i = 0; i < browser.tabs.count; i++) {
             const t = browser.tabs.get(i)
             if (i !== browser.current && t.workspaceId === browser.activeWorkspaceId && match(t.title))
-                out.push({title: t.title, hint: "Aller à l’onglet", url: "", tab: i})
+                out.push({title: t.title, hint: "Go to tab", url: "", tab: i})
         }
         const allBookmarks = [...bookmarks, ...personal]
         for (const f of folders) allBookmarks.push(...f.items)
@@ -58,7 +58,7 @@ Popup {
         TextField {
             id: input
             width: parent.width
-            placeholderText: "Rechercher…"
+            placeholderText: "Search…"
             placeholderTextColor: pal.browser.dim
             color: pal.browser.fg; font.pixelSize: 17
             background: Item {}

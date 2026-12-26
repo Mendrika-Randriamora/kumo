@@ -1,9 +1,9 @@
 .pragma library
 
 var themes = [
-    { id: "system", label: "Système" },
-    { id: "light", label: "Clair" },
-    { id: "dark", label: "Sombre" }
+    { id: "system", label: "System" },
+    { id: "light", label: "Light" },
+    { id: "dark", label: "Dark" }
 ]
 
 var searchEngines = [
@@ -16,42 +16,42 @@ var searchEngines = [
 var sections = [
     {
         id: "appearance",
-        title: "Apparence",
+        title: "Appearance",
         icon: "preferences-desktop-appearance-symbolic",
         source: "sections/AppearanceSection.qml",
-        keywords: "apparence apparence thème theme clair sombre système system couleur couleur",
+        keywords: "appearance theme light dark system color colours",
         divider: false
     },
     {
         id: "search",
-        title: "Moteur de recherche",
+        title: "Search engine",
         icon: "system-search-symbolic",
         source: "sections/SearchSection.qml",
-        keywords: "recherche moteur google duckduckgo bing startpage page accueil home navigation",
+        keywords: "search engine google duckduckgo bing startpage home page navigation",
         divider: false
     },
     {
         id: "sidebar",
-        title: "Barre latérale",
+        title: "Sidebar",
         icon: "sidebar-show-symbolic",
         source: "sections/SidebarSection.qml",
-        keywords: "barre latérale sidebar onglets tabs épingler pin masquer visible",
+        keywords: "sidebar tabs pin unpin hide visible",
         divider: true
     },
     {
         id: "reset",
-        title: "Réinitialiser les paramètres",
+        title: "Reset settings",
         icon: "view-refresh-symbolic",
         source: "sections/ResetSection.qml",
-        keywords: "réinitialiser reset défaut default effacer restaurer",
+        keywords: "reset default defaults clear restore",
         divider: true
     },
     {
         id: "about",
-        title: "À propos de Kumo",
+        title: "About Kumo",
         icon: "help-about-symbolic",
         source: "sections/AboutSection.qml",
-        keywords: "à propos about version kumo navigateur informations",
+        keywords: "about version kumo browser information",
         divider: false
     }
 ]

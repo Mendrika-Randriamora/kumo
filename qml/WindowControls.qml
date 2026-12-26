@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.impl
 
-// Boutons de fenêtre style GNOME : visibles uniquement au survol de la zone
+// GNOME-style window buttons: visible only when hovering the area
 Item {
     id: controls
     required property var browser
@@ -14,7 +14,7 @@ Item {
 
     HoverHandler { id: hover }
 
-    // Conteneur coloré pour bien distinguer les boutons du contenu de la page
+    // Colored container to clearly distinguish the buttons from the page content
     Rectangle {
         id: container
         anchors.centerIn: parent
@@ -63,12 +63,12 @@ Item {
 
             WindowBtn {
                 icon: "window-minimize-symbolic"
-                tip: "Réduire"
+                tip: "Minimize"
                 onClicked: controls.browser.showMinimized()
             }
             WindowBtn {
                 icon: controls.maximized ? "window-restore-symbolic" : "window-maximize-symbolic"
-                tip: controls.maximized ? "Restaurer" : "Agrandir"
+                tip: controls.maximized ? "Restore" : "Maximize"
                 onClicked: {
                     if (controls.maximized) controls.browser.showNormal()
                     else controls.browser.showMaximized()
@@ -76,7 +76,7 @@ Item {
             }
             WindowBtn {
                 icon: "window-close-symbolic"
-                tip: "Fermer"
+                tip: "Close"
                 danger: true
                 onClicked: controls.browser.close()
             }

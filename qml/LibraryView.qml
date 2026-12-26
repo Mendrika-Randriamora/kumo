@@ -4,8 +4,8 @@ import QtQuick.Controls.impl
 import QtQuick.Layouts
 import "settings"
 
-// Librairie (kumo://library) : vue plein écran hors workspace.
-// Rail de navigation vertical à gauche, pages intégrées à droite.
+// Library (kumo://library): full-screen view outside the workspace.
+// Vertical navigation rail on the left, embedded pages on the right.
 Item {
     id: view
     property var browser: null
@@ -68,7 +68,7 @@ Item {
         dragWorkspaceFrom = -1
         dragWorkspaceTo = -1
     }
-    /// Nombre d'onglets d'un workspace pour une catégorie (essential, pinned, normal).
+    /// Number of tabs in a workspace for a category (essential, pinned, normal).
     function tabCount(wsId, kind) {
         if (!view.browser) return 0
         const rev = view.browser.tabRevision
@@ -86,7 +86,7 @@ Item {
         color: view.side
     }
 
-    // ── Rail de menu vertical à gauche ──
+    // ── Vertical menu rail on the left ──
     Rectangle {
         id: rail
         anchors.left: parent.left
@@ -95,7 +95,7 @@ Item {
         width: 128
         color: view.side
 
-        // Zone de déplacement de la fenêtre sans bordure.
+        // Frameless window drag area.
         Item {
             anchors.left: parent.left
             anchors.right: parent.right
@@ -116,10 +116,10 @@ Item {
 
             Repeater {
                 model: [
-                    { page: "spaces", icon: "view-grid-symbolic", label: "Espaces" },
-                    { page: "history", icon: "document-open-recent-symbolic", label: "Historique" },
-                    { page: "downloads", icon: "folder-download-symbolic", label: "Téléchargements" },
-                    { page: "settings", icon: "emblem-system-symbolic", label: "Paramètres" }
+                    { page: "spaces", icon: "view-grid-symbolic", label: "Spaces" },
+                    { page: "history", icon: "document-open-recent-symbolic", label: "History" },
+                    { page: "downloads", icon: "folder-download-symbolic", label: "Downloads" },
+                    { page: "settings", icon: "emblem-system-symbolic", label: "Settings" }
                 ]
                 Item {
                     required property var modelData
@@ -145,18 +145,18 @@ Item {
 
             RailButton {
                 icon: "go-previous-symbolic"
-                tip: "Retour au workspace précédent"
+                tip: "Return to previous workspace"
                 onClicked: if (view.browser) view.browser.returnToWorkspace()
             }
             RailButton {
                 icon: "list-add-symbolic"
-                tip: "Nouveau workspace"
+                tip: "New workspace"
                 onClicked: if (view.browser) view.browser.addWorkspace()
             }
         }
     }
 
-    // ── Colonnes des workspaces (style Spaces) ──
+    // ── Workspace columns (Spaces style) ──
     Flickable {
         id: cardsFlick
         visible: view.activePage === "spaces"
@@ -188,7 +188,7 @@ Item {
         }
     }
 
-    // ── Historique intégré à la Librairie ──
+    // ── History embedded in the Library ──
     HistoryPage {
         anchors.left: rail.right
         anchors.right: parent.right
@@ -197,7 +197,7 @@ Item {
         visible: view.activePage === "history"
     }
 
-    // ── Téléchargements intégrés à la Librairie ──
+    // ── Downloads embedded in the Library ──
     DownloadsPage {
         anchors.left: rail.right
         anchors.right: parent.right
@@ -206,7 +206,7 @@ Item {
         visible: view.activePage === "downloads"
     }
 
-    // ── Paramètres intégrés à la Librairie ──
+    // ── Settings embedded in the Library ──
     SettingsPage {
         anchors.left: rail.right
         anchors.right: parent.right
@@ -216,7 +216,7 @@ Item {
         browser: view.browser
     }
 
-    // ── Composants ──
+    // ── Components ──
 
     component RailItem: Rectangle {
         id: item
@@ -300,7 +300,7 @@ Item {
             spacing: 16
 
             Text {
-                text: "Historique"
+                text: "History"
                 color: view.fg
                 font.pixelSize: 24
                 font.bold: true
@@ -372,7 +372,7 @@ Item {
                 Text {
                     anchors.centerIn: parent
                     visible: hp.count === 0
-                    text: "Aucun historique"
+                    text: "No history"
                     color: view.dim
                     font.pixelSize: 13
                 }
@@ -394,7 +394,7 @@ Item {
             spacing: 16
 
             Text {
-                text: "Téléchargements"
+                text: "Downloads"
                 color: view.fg
                 font.pixelSize: 24
                 font.bold: true
@@ -429,11 +429,11 @@ Item {
                         required property bool finished
                         required property bool failed
                         readonly property string statusText: {
-                            if (dlRow.failed) return "Échoué"
-                            if (dlRow.finished) return "Terminé"
+                            if (dlRow.failed) return "Failed"
+                            if (dlRow.finished) return "Done"
                             if (Number(dlRow.total) > 0)
                                 return Math.min(100, Math.round(Number(dlRow.received) * 100 / Number(dlRow.total))) + " %"
-                            return "En cours…"
+                            return "In progress…"
                         }
                         width: ListView.view.width
                         implicitHeight: 54
@@ -481,7 +481,7 @@ Item {
                 Text {
                     anchors.centerIn: parent
                     visible: dp.count === 0
-                    text: "Aucun téléchargement"
+                    text: "No downloads"
                     color: view.dim
                     font.pixelSize: 13
                 }
@@ -537,7 +537,7 @@ Item {
             return m ? m[1] : ""
         }
 
-        // Onglet sans URL : icône dossier comme dans la vue Espaces.
+        // Tab without URL: folder icon as in the Spaces view.
         IconImage {
             anchors.centerIn: parent
             visible: ico.host === ""
@@ -570,7 +570,7 @@ Item {
             asynchronous: true
         }
 
-        // Badge sonore : petit haut-parleur en haut à droite de l’icône.
+        // Audio badge: small speaker at top right of the icon.
         Rectangle {
             visible: ico.audible
             z: 2
@@ -593,7 +593,7 @@ Item {
         }
     }
 
-    // Tuile compacte pour un onglet Essentials (icône seule), comme dans la sidebar.
+    // Compact tile for an Essentials tab (icon only), like in the sidebar.
     component EssentialTile: Rectangle {
         id: tile
         required property int index
@@ -668,7 +668,7 @@ Item {
             }
             Text {
                 Layout.fillWidth: true
-                text: entry.title !== "" ? entry.title : (entry.url !== "" ? entry.url : "Nouvel onglet")
+                text: entry.title !== "" ? entry.title : (entry.url !== "" ? entry.url : "New tab")
                 color: view.fg
                 font.pixelSize: 13
                 elide: Text.ElideRight
@@ -711,7 +711,7 @@ Item {
         Behavior on color { ColorAnimation { duration: 150 } }
         Behavior on opacity { NumberAnimation { duration: 100 } }
 
-        // Double-clic sur la carte : ouvre le workspace.
+        // Double-click on the card: opens the workspace.
         MouseArea {
             id: cardOpenMouse
             anchors.fill: parent
@@ -790,7 +790,7 @@ Item {
                     }
                 }
 
-                // Crayon d'édition du nom, comme dans la vue Espaces.
+                // Name edit pencil, like in the Spaces view.
                 Rectangle {
                     Layout.preferredWidth: 26
                     Layout.preferredHeight: 26
@@ -813,7 +813,7 @@ Item {
                         onClicked: card.startRename()
                     }
                     ToolTip.visible: editMouse.containsMouse && !card.editing
-                    ToolTip.text: "Renommer le workspace"
+                    ToolTip.text: "Rename workspace"
                     ToolTip.delay: 500
                 }
             }
@@ -829,7 +829,7 @@ Item {
                 flickableDirection: Flickable.VerticalFlick
                 ScrollBar.vertical: OverlayScrollBar { policy: ScrollBar.AsNeeded }
 
-                // Double-clic sur le fond de la liste : ouvre le workspace.
+                // Double-click on the list background: opens the workspace.
                 MouseArea {
                     width: tabsFlick.width
                     height: tabsFlick.height
@@ -843,7 +843,7 @@ Item {
                     width: tabsFlick.width
                     spacing: 8
 
-                    // Onglets Essentials : grille compacte d'icônes.
+                    // Essentials tabs: compact icon grid.
                     GridLayout {
                         visible: view.tabCount(card.wsId, "essential") > 0
                         Layout.fillWidth: true
@@ -860,7 +860,7 @@ Item {
                         }
                     }
 
-                    // Onglets épinglés du workspace.
+                    // Pinned tabs of the workspace.
                     ColumnLayout {
                         visible: view.tabCount(card.wsId, "pinned") > 0
                         Layout.fillWidth: true
@@ -885,7 +885,7 @@ Item {
                         }
                     }
 
-                    // Onglets standards du workspace, séparés des épinglés.
+                    // Standard workspace tabs, separated from pinned ones.
                     ColumnLayout {
                         visible: view.tabCount(card.wsId, "normal") > 0
                         Layout.fillWidth: true
@@ -918,14 +918,14 @@ Item {
                         Layout.fillWidth: true
                         Layout.topMargin: 12
                         horizontalAlignment: Text.AlignHCenter
-                        text: "Aucun onglet"
+                        text: "No tabs"
                         color: view.dim
                         font.pixelSize: 12
                     }
                 }
             }
 
-            // Pied de carte : poignée décorative à gauche, actions à droite.
+            // Card footer: decorative grip on the left, actions on the right.
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 4
@@ -989,7 +989,7 @@ Item {
                         onCanceled: finish(true)
                     }
                     ToolTip.visible: gripMouse.containsMouse && !gripMouse.dragging
-                    ToolTip.text: "Glisser pour réorganiser les workspaces"
+                    ToolTip.text: "Drag to reorder workspaces"
                     ToolTip.delay: 500
                 }
                 Item { Layout.fillWidth: true }
@@ -1016,7 +1016,7 @@ Item {
                         onClicked: cardMenu.opened ? cardMenu.close() : cardMenu.open()
                     }
                     ToolTip.visible: moreMouse.containsMouse && !cardMenu.opened
-                    ToolTip.text: "Actions du workspace"
+                    ToolTip.text: "Workspace actions"
                     ToolTip.delay: 500
                 }
             }
@@ -1039,14 +1039,14 @@ Item {
                 width: 178
                 spacing: 2
                 MenuButton {
-                    label: "Renommer"
+                    label: "Rename"
                     onClicked: {
                         cardMenu.close()
                         card.startRename()
                     }
                 }
                 MenuButton {
-                    label: "Supprimer le workspace"
+                    label: "Delete workspace"
                     onClicked: {
                         cardMenu.close()
                         if (view.browser) view.browser.deleteWorkspace(card.index)

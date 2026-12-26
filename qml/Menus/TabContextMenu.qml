@@ -9,7 +9,7 @@ ContextMenuPopup {
         id: theme
     }
 
-    // —— Propriétés ——
+    // —— Properties ——
     property var tabData: null
     property var workspaceList: []
     property int essentialsCount: 6
@@ -27,7 +27,7 @@ ContextMenuPopup {
         return d.isPinned ? "pinned" : "normal"
     }
 
-    // —— Signaux typés ——
+    // —— Typed signals ——
     signal splitViewRequested(string tabId)
     signal changeLabelRequested(string tabId)
     signal pinTabRequested(string tabId)
@@ -44,10 +44,10 @@ ContextMenuPopup {
     signal editPinnedUrlRequested(string tabId)
     signal resetPinnedTabRequested(string tabId)
 
-    // État du sous-menu "Move Tab"
+    // State of the "Move Tab" submenu
     property bool moveTabMenuOpen: false
 
-    // Sous-menu Move Tab (cascade)
+    // Move Tab submenu (cascade)
     MoveTabMenu {
         id: moveTabMenu
         tabId: root.effectiveTabData.id
@@ -67,7 +67,7 @@ ContextMenuPopup {
         id: col
         spacing: 0
 
-        // ——— Section 1 : vue partagée & étiquetage ———
+        // ——— Section 1: shared view & labeling ———
         ContextMenuItem {
             text: "Add <u>S</u>plit View..."
             onClicked: root.splitViewRequested(root.effectiveTabData.id)
@@ -77,7 +77,7 @@ ContextMenuPopup {
             onClicked: root.changeLabelRequested(root.effectiveTabData.id)
         }
 
-        // Filet
+        // Divider
         Rectangle {
             height: 1
             color: theme.separator
@@ -89,7 +89,7 @@ ContextMenuPopup {
             Layout.rightMargin: theme.spacingH
         }
 
-        // ——— Section 2 : gestion de l'onglet ———
+        // ——— Section 2: tab management ———
         ContextMenuItem {
             text: "<u>P</u>in Tab"
             visible: root.tabKind === "normal"
@@ -119,7 +119,7 @@ ContextMenuPopup {
             text: "Mo<u>v</u>e Tab"
             chevron: true
             active: root.moveTabMenuOpen
-            // Ouverture du sous-menu au survol (avec délai)
+            // Open submenu on hover (with delay)
             MouseArea {
                 id: moveMouse
                 anchors.fill: parent
@@ -133,8 +133,8 @@ ContextMenuPopup {
                 repeat: false
                 onTriggered: {
                     root.moveTabMenuOpen = true
-                    // Ouvre le sous-menu à droite du menu parent,
-                    // aligné sur l'entrée "Move Tab" (bascule à gauche si besoin)
+                    // Opens the submenu to the right of the parent menu,
+                    // aligned with the "Move Tab" entry (flips left if needed)
                     moveTabMenu.openNextTo(moveTabItem, root)
                 }
             }
@@ -150,7 +150,7 @@ ContextMenuPopup {
             onClicked: root.openInContainerRequested(root.effectiveTabData.profileName, root.effectiveTabData.id)
         }
 
-        // Filet
+        // Divider
         Rectangle {
             height: 1
             color: theme.separator
@@ -162,7 +162,7 @@ ContextMenuPopup {
             Layout.rightMargin: theme.spacingH
         }
 
-        // ——— Section 3 : fermeture & historique ———
+        // ——— Section 3: closing & history ———
         ContextMenuItem {
             text: "<u>C</u>lose Tab"
             shortcut: "Ctrl+W"
@@ -178,7 +178,7 @@ ContextMenuPopup {
             onClicked: root.reopenClosedTabRequested()
         }
 
-        // Filet
+        // Divider
         Rectangle {
             height: 1
             color: theme.separator
@@ -190,7 +190,7 @@ ContextMenuPopup {
             Layout.rightMargin: theme.spacingH
         }
 
-        // ——— Section 4 : paramètres d'onglet épinglé ———
+        // ——— Section 4: pinned tab settings ———
         ContextMenuItem {
             text: "Edit <u>P</u>inned URL"
             chevron: true
@@ -204,8 +204,8 @@ ContextMenuPopup {
         }
     }
 
-    // Gestion de la fermeture du sous-menu MoveTabMenu lorsque la souris le quitte
-    // (délai léger pour permettre le passage entre les deux menus)
+    // Handle closing the MoveTabMenu submenu when the mouse leaves it
+    // (short delay to allow moving between the two menus)
     Timer {
         id: moveTabCloseTimer
         interval: 150
@@ -213,7 +213,7 @@ ContextMenuPopup {
         onTriggered: root.moveTabMenuOpen = false
     }
 
-    // Lorsque le sous-menu MoveTabMenu se ferme
+    // When the MoveTabMenu submenu closes
     onMoveTabMenuOpenChanged: {
         if (!root.moveTabMenuOpen)
             moveTabCloseTimer.restart()

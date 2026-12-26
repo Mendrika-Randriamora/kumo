@@ -4,8 +4,8 @@ import ".."
 
 SettingsSection {
     id: section
-    title: "Réinitialiser les paramètres"
-    description: "Restaure les réglages par défaut de Kumo."
+    title: "Reset settings"
+    description: "Restore Kumo's default settings."
 
     SettingsRow {
         browser: section.browser
@@ -18,13 +18,13 @@ SettingsSection {
                 Layout.fillWidth: true
                 spacing: 2
                 Text {
-                    text: "Réinitialiser tous les paramètres"
+                    text: "Reset all settings"
                     color: section.browser.fg
                     font.pixelSize: 14
                 }
                 Text {
                     Layout.fillWidth: true
-                    text: "Thème, moteur de recherche, page d’accueil et options de la barre latérale."
+                    text: "Theme, search engine, home page, and sidebar options."
                     color: section.browser.dim
                     font.pixelSize: 12
                     wrapMode: Text.Wrap
@@ -41,7 +41,7 @@ SettingsSection {
                 Text {
                     id: resetLabel
                     anchors.centerIn: parent
-                    text: "Réinitialiser"
+                    text: "Reset"
                     color: section.browser.fg
                     font.pixelSize: 13
                 }

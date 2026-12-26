@@ -16,8 +16,8 @@ Rectangle {
     color: browser.activeSidebarColor
     HoverHandler { id: hover; onHoveredChanged: bar.pointerChanged() }
 
-    // Bloque les clics vers la page et gère le changement de workspace
-    // au trackpad (balayage horizontal à deux doigts).
+    // Blocks clicks to the page and handles workspace switching
+    // with the trackpad (two-finger horizontal swipe).
     MouseArea {
         anchors.fill: parent
         onWheel: (wheel) => {
@@ -197,7 +197,7 @@ Rectangle {
             }
         }
 
-        // Badge sonore : petit haut-parleur en haut à droite de l’icône.
+        // Audio badge: small speaker at top right of the icon.
         Rectangle {
             visible: fv.audible
             z: 2
@@ -263,7 +263,7 @@ Rectangle {
         }
     }
 
-    // Ligne d'onglet réutilisable (onglets épinglés et onglets standards)
+    // Reusable tab row (pinned tabs and standard tabs)
     component TabRow: Rectangle {
         id: row
         required property int index
@@ -318,13 +318,13 @@ Rectangle {
             }
             Btn {
                 visible: row.tabKind === "normal"
-                implicitWidth: 24; implicitHeight: 24; label: "×"; tip: "Fermer l’onglet"
+                implicitWidth: 24; implicitHeight: 24; label: "×"; tip: "Close tab"
                 onClicked: bar.browser.closeTab(row.index)
             }
         }
     }
 
-    // Tuile compacte pour un onglet Essentials (icône seule)
+    // Compact tile for an Essentials tab (icon only)
     component EssentialTile: Rectangle {
         id: tile
         required property int index
@@ -373,7 +373,7 @@ Rectangle {
     ColumnLayout {
         anchors.fill: parent; anchors.margins: 8; spacing: 8
 
-        // Barre d'outils : recherche, navigation, menu (icônes Adwaita)
+        // Toolbar: search, navigation, menu (Adwaita icons)
         Item {
             Layout.fillWidth: true; implicitHeight: 32
             DragHandler { target: null; onActiveChanged: if (active) bar.browser.startSystemMove() }
@@ -381,24 +381,24 @@ Rectangle {
                 anchors.fill: parent; spacing: 4
                 Btn {
                     icon: "system-search-symbolic"
-                    tip: "Rechercher un onglet"
+                    tip: "Search tabs"
                     active: tabSearch.opened
                     onClicked: tabSearch.toggleSearch()
                 }
                 Item { Layout.fillWidth: true }
                 Btn {
                     icon: "go-previous-symbolic"
-                    tip: "Précédent (Alt+←)"
+                    tip: "Back (Alt+←)"
                     onClicked: if (bar.browser.view) bar.browser.view.goBack()
                 }
                 Btn {
                     icon: "go-next-symbolic"
-                    tip: "Suivant (Alt+→)"
+                    tip: "Forward (Alt+→)"
                     onClicked: if (bar.browser.view) bar.browser.view.goForward()
                 }
                 Btn {
                     icon: "view-refresh-symbolic"
-                    tip: "Actualiser (Ctrl+R)"
+                    tip: "Reload (Ctrl+R)"
                     onClicked: if (bar.browser.view) bar.browser.view.reload()
                 }
                 Btn {
@@ -409,7 +409,7 @@ Rectangle {
             }
         }
 
-        // Champ d'adresse / recherche
+        // Address / search field
         Item {
             Layout.fillWidth: true
             implicitHeight: 34
@@ -419,7 +419,7 @@ Rectangle {
                 anchors.fill: parent
                 leftPadding: 36; rightPadding: 36
                 horizontalAlignment: TextInput.AlignHCenter
-                placeholderText: "Rechercher ou saisir une adresse"
+                placeholderText: "Search or enter address"
                 placeholderTextColor: bar.browser.dim
                 color: bar.browser.fg
                 selectByMouse: true
@@ -451,7 +451,7 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 implicitWidth: 26; implicitHeight: 26
                 icon: "edit-copy-symbolic"
-                tip: "Copier le lien"
+                tip: "Copy link"
                 onClicked: bar.copyText(bar.currentUrl)
             }
 
@@ -464,7 +464,7 @@ Rectangle {
             }
         }
 
-        // Onglets Essentials : grille compacte d'icônes, globaux et permanents
+        // Essentials tabs: compact icon grid, global and permanent
         GridLayout {
             visible: bar.browser.essentialTabCount > 0
             Layout.fillWidth: true
@@ -480,7 +480,7 @@ Rectangle {
             }
         }
 
-        // Onglets épinglés de l'espace de travail actif
+        // Pinned tabs of the active workspace
         ColumnLayout {
             visible: bar.browser.pinnedTabCount > 0
             Layout.fillWidth: true
@@ -494,7 +494,7 @@ Rectangle {
             }
         }
 
-        // Section défilante : nouvel onglet et onglets standards
+        // Scrollable section: new tab and standard tabs
         Flickable {
             id: flick
             Layout.fillWidth: true; Layout.fillHeight: true
@@ -510,7 +510,7 @@ Rectangle {
                 width: flick.width
                 spacing: 4
 
-                // Nouvel onglet
+                // New tab
                 Rectangle {
                     Layout.fillWidth: true; implicitHeight: 34; radius: 8
                     color: newTabMouse.containsMouse ? bar.browser.hi : bar.browser.pop
@@ -529,7 +529,7 @@ Rectangle {
                         }
                         Text {
                             Layout.fillWidth: true
-                            text: "Nouvel onglet"
+                            text: "New tab"
                             color: bar.browser.fg
                             font.pixelSize: 13
                         }
@@ -542,7 +542,7 @@ Rectangle {
                     }
                 }
 
-                // Liste des onglets standards (séparés des onglets épinglés)
+                // List of standard tabs (separated from pinned tabs)
                 ColumnLayout {
                     visible: bar.browser.showTabs
                     Layout.fillWidth: true
@@ -559,7 +559,7 @@ Rectangle {
                     }
 
                     Text {
-                        text: "Onglets"
+                        text: "Tabs"
                         color: bar.browser.dim
                         font.pixelSize: 12
                         Layout.leftMargin: 4; Layout.topMargin: 2
@@ -575,8 +575,8 @@ Rectangle {
                 }
             }
 
-            // Zone de défilement : capte le balayage horizontal du trackpad
-            // tout en conservant le défilement vertical de la liste.
+            // Scroll area: captures horizontal trackpad swipes
+            // while keeping vertical scrolling of the list.
             MouseArea {
                 id: flickWheelArea
                 x: 0; y: 0
@@ -601,13 +601,13 @@ Rectangle {
             }
         }
 
-        // Barre de statut : lecture média (YouTube) et progression des téléchargements
+        // Status bar: media playback (YouTube) and download progress
         ColumnLayout {
             visible: bar.browser.mediaAvailable || bar.browser.activeDownloadInfo !== null
             Layout.fillWidth: true
             spacing: 6
 
-            // Contrôles du média en cours dans un onglet
+            // Controls for current media playing in a tab
             Rectangle {
                 id: mediaCard
                 visible: bar.browser.mediaAvailable
@@ -642,7 +642,7 @@ Rectangle {
                 }
                 onVisibleChanged: if (!visible) noteModel.clear()
 
-                // Petites notes qui s’élèvent depuis l’icône et s’effacent en fondu.
+                // Small notes rising from the icon and fading out.
                 Item {
                     id: noteLayer
                     anchors.fill: parent
@@ -711,7 +711,7 @@ Rectangle {
                     onTriggered: mediaCard.spawnNote()
                 }
 
-                // Clic sur la barre : revenir sur l’onglet qui joue le média.
+                // Click on the bar: return to the tab playing the media.
                 MouseArea {
                     anchors.fill: parent
                     acceptedButtons: Qt.LeftButton
@@ -738,7 +738,7 @@ Rectangle {
                         MediaButton {
                             anchors.centerIn: parent
                             icon: "media-skip-backward-symbolic"
-                            tip: "Précédent"
+                            tip: "Previous"
                             onClicked: bar.browser.mediaAction("prev")
                         }
                     }
@@ -748,7 +748,7 @@ Rectangle {
                         MediaButton {
                             anchors.centerIn: parent
                             icon: bar.browser.mediaPlaying ? "media-playback-pause-symbolic" : "media-playback-start-symbolic"
-                            tip: bar.browser.mediaPlaying ? "Pause" : "Lecture"
+                            tip: bar.browser.mediaPlaying ? "Pause" : "Play"
                             onClicked: bar.browser.mediaAction("toggle")
                         }
                     }
@@ -758,7 +758,7 @@ Rectangle {
                         MediaButton {
                             anchors.centerIn: parent
                             icon: "media-skip-forward-symbolic"
-                            tip: "Suivant"
+                            tip: "Next"
                             onClicked: bar.browser.mediaAction("next")
                         }
                     }
@@ -768,14 +768,14 @@ Rectangle {
                         MediaButton {
                             anchors.centerIn: parent
                             icon: bar.browser.mediaMuted ? "audio-volume-muted-symbolic" : "audio-volume-high-symbolic"
-                            tip: bar.browser.mediaMuted ? "Rétablir le son" : "Couper le son"
+                            tip: bar.browser.mediaMuted ? "Unmute" : "Mute"
                             onClicked: bar.browser.mediaAction("mute")
                         }
                     }
                 }
             }
 
-            // Progression du téléchargement en cours
+            // Current download progress
             Rectangle {
                 id: downloadCard
                 readonly property var info: bar.browser.activeDownloadInfo
@@ -840,12 +840,12 @@ Rectangle {
             }
         }
 
-        // Barre inférieure : librairie, workspaces, création de workspace
+        // Bottom bar: library, workspaces, create workspace
         RowLayout {
             Layout.fillWidth: true; spacing: 4
             Btn {
                 icon: "user-home-symbolic"
-                tip: "Librairie"
+                tip: "Library"
                 active: false
                 onClicked: bar.libraryRequested()
             }
@@ -882,13 +882,13 @@ Rectangle {
             }
             Btn {
                 icon: "list-add-symbolic"
-                tip: "Nouveau workspace"
+                tip: "New workspace"
                 onClicked: bar.browser.addWorkspace()
             }
         }
     }
 
-    // Recherche d'onglet dans le workspace actif (nom de page ou URL)
+    // Tab search in the active workspace (page name or URL)
     Rectangle {
         id: tabSearch
         property bool opened: false
@@ -907,7 +907,7 @@ Rectangle {
         Behavior on y { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
         Behavior on opacity { NumberAnimation { duration: 130 } }
 
-        // Bloque les clics et le défilement vers la barre latérale en dessous
+        // Blocks clicks and scrolling to the sidebar underneath
         MouseArea {
             anchors.fill: parent
             acceptedButtons: Qt.AllButtons
@@ -925,7 +925,7 @@ Rectangle {
                 if (q === "" || title.indexOf(q) >= 0 || url.indexOf(q) >= 0) {
                     out.push({
                         tabId: t.id,
-                        title: t.title || t.url || "Nouvel onglet",
+                        title: t.title || t.url || "New tab",
                         url: t.url || t.startUrl || "",
                         icon: t.icon || "",
                         audible: !!t.audible,
@@ -973,7 +973,7 @@ Rectangle {
                 TextField {
                     id: searchInput
                     Layout.fillWidth: true
-                    placeholderText: "Rechercher (nom ou URL)"
+                    placeholderText: "Search (name or URL)"
                     placeholderTextColor: bar.browser.dim
                     color: bar.browser.fg
                     font.pixelSize: 13
@@ -1008,14 +1008,14 @@ Rectangle {
                 Btn {
                     implicitWidth: 26; implicitHeight: 26
                     label: "✕"
-                    tip: "Fermer"
+                    tip: "Close"
                     onClicked: tabSearch.closeSearch()
                 }
             }
 
             Text {
                 visible: tabSearch.results.length > 0
-                text: tabSearch.results.length + (tabSearch.results.length > 1 ? " onglets" : " onglet")
+                text: tabSearch.results.length + (tabSearch.results.length === 1 ? " tab" : " tabs")
                 color: bar.browser.dim
                 font.pixelSize: 11
                 Layout.leftMargin: 4
@@ -1092,14 +1092,14 @@ Rectangle {
                 Layout.topMargin: 8
                 Layout.bottomMargin: 6
                 horizontalAlignment: Text.AlignHCenter
-                text: searchInput.text.trim() === "" ? "Aucun onglet dans ce workspace" : "Aucun onglet trouvé"
+                text: searchInput.text.trim() === "" ? "No tabs in this workspace" : "No tabs found"
                 color: bar.browser.dim
                 font.pixelSize: 12
             }
         }
     }
 
-    // Menu principal
+    // Main menu
     Popup {
         id: appMenu
         parent: bar
@@ -1117,17 +1117,17 @@ Rectangle {
             width: 220
             spacing: 2
             MenuRow {
-                label: (bar.browser.pinned ? "✓  " : "    ") + "Ne pas masquer la barre latérale"
+                label: (bar.browser.pinned ? "✓  " : "    ") + "Never hide the sidebar"
                 shortcut: "Ctrl+S"
                 onClicked: { bar.browser.pinned = !bar.browser.pinned; appMenu.close() }
             }
             MenuRow {
-                label: "Réduire"
+                label: "Minimize"
                 shortcut: "Ctrl+M"
                 onClicked: { appMenu.close(); bar.browser.showMinimized() }
             }
             MenuRow {
-                label: bar.browser.visibility === Window.Maximized ? "Restaurer" : "Agrandir"
+                label: bar.browser.visibility === Window.Maximized ? "Restore" : "Maximize"
                 shortcut: "F11"
                 onClicked: {
                     appMenu.close()
@@ -1135,17 +1135,17 @@ Rectangle {
                 }
             }
             MenuRow {
-                label: "Nouvel onglet"
+                label: "New tab"
                 shortcut: "Ctrl+T"
                 onClicked: { appMenu.close(); bar.newTabRequested() }
             }
             MenuRow {
-                label: "Paramètres"
+                label: "Settings"
                 shortcut: "Ctrl+,"
                 onClicked: { appMenu.close(); bar.browser.openSettings() }
             }
             MenuRow {
-                label: "Quitter"
+                label: "Quit"
                 shortcut: "Ctrl+Q"
                 onClicked: { appMenu.close(); Qt.quit() }
             }
