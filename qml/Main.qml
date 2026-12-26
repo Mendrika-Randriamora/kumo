@@ -62,6 +62,8 @@ Window {
     property var workspaceActiveTab: ({})
     property int workspaceSeq: 1
     property int tabRevision: 0
+    property int slideFromIndex: -1
+    property int slideToIndex: -1
     property bool libraryActive: false
     property string libraryReturnWorkspaceId: ""
     property string libraryReturnTabId: ""
@@ -237,6 +239,8 @@ Window {
     /// Bascule vers un workspace en mémorisant l'onglet actif de chacun.
     function activateWorkspace(index, tabId) {
         if (index < 0 || index >= workspaceModel.count) return
+        const fromWorkspace = currentWorkspace
+        const fromTab = current
         if (activeWorkspaceId !== "" && current >= 0 && current < tabModel.count) {
             const cur = tabModel.get(current)
             if (cur.workspaceId === activeWorkspaceId) {
@@ -279,9 +283,44 @@ Window {
         current = target
         updateTabCounts()
         sync()
+        if (!libraryActive && fromTab >= 0 && fromTab !== target
+                && fromWorkspace >= 0 && fromWorkspace !== index)
+            animateWorkspaceSwitch(fromTab, target, index > fromWorkspace ? 1 : -1)
     }
     function switchWorkspace(index) {
         activateWorkspace(index)
+    }
+    function animateWorkspaceSwitch(fromIndex, toIndex, direction) {
+        finishWorkspaceSlide()
+        if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) return
+        const fromView = views.itemAt(fromIndex)
+        const toView = views.itemAt(toIndex)
+        const w = workspaceContent.width
+        if (!fromView || !toView || w <= 0) return
+        slideFromIndex = fromIndex
+        slideToIndex = toIndex
+        fromView.slideOffset = 0
+        toView.slideOffset = direction > 0 ? w : -w
+        slideOutAnim.target = fromView
+        slideOutAnim.from = 0
+        slideOutAnim.to = direction > 0 ? -w : w
+        slideInAnim.target = toView
+        slideInAnim.from = toView.slideOffset
+        slideInAnim.to = 0
+        workspaceSlideAnim.restart()
+    }
+    function finishWorkspaceSlide() {
+        workspaceSlideAnim.stop()
+        if (slideToIndex >= 0) {
+            const toView = views.itemAt(slideToIndex)
+            if (toView) toView.slideOffset = 0
+        }
+        if (slideFromIndex >= 0) {
+            const fromView = views.itemAt(slideFromIndex)
+            if (fromView) fromView.slideOffset = 0
+        }
+        slideFromIndex = -1
+        slideToIndex = -1
     }
     function deleteWorkspace(index) {
         if (workspaceModel.count <= 1) return
@@ -480,11 +519,19 @@ Window {
             if (historyModel.get(i).url === u) { historyModel.setProperty(i, "title", t); break }
     }
 
+    ParallelAnimation {
+        id: workspaceSlideAnim
+        NumberAnimation { id: slideOutAnim; property: "slideOffset"; duration: 260; easing.type: Easing.OutCubic }
+        NumberAnimation { id: slideInAnim; property: "slideOffset"; duration: 260; easing.type: Easing.OutCubic }
+        onFinished: root.finishWorkspaceSlide()
+    }
+
     Item {
         id: workspaceContent
         anchors.fill: parent
         anchors.leftMargin: root.pinned ? sidebar.width : 0
         visible: !root.libraryActive
+        clip: true
         Repeater {
             id: views
             model: tabModel
@@ -494,7 +541,7 @@ Window {
                 required property int index
                 required property string startUrl
                 anchors.fill: parent
-                visible: index === root.current
+                visible: index === root.current || index === root.slideFromIndex
                 browser: root
                 profile: webProfile
                 url: startUrl

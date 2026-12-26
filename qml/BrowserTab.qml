@@ -16,7 +16,9 @@ Item {
     readonly property bool canGoBack: showingInternal ? true : web.canGoBack
     readonly property bool canGoForward: showingInternal ? false : web.canGoForward
     property string pageLanguage: ""
+    property real slideOffset: 0
     property alias webView: web
+    transform: Translate { x: tab.slideOffset }
 
     signal newWindowRequested(var request)
     signal windowCloseRequested()
