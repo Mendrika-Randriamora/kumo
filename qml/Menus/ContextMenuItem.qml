@@ -102,10 +102,8 @@ Item {
         onEntered: if (root.menuEnabled && !root.header) root.active = true
         onExited: root.active = false
         onClicked: {
-            if (root.menuEnabled && !root.header) {
+            if (root.menuEnabled && !root.header)
                 root.clicked()
-                mouse.pressed = false
-            }
         }
 
         // Activation clavier (Entrée / Espace) lorsque l'élément a le focus

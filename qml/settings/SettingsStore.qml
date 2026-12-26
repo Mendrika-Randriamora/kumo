@@ -16,6 +16,10 @@ Settings {
         return Catalog.searchUrl(searchEngine, query)
     }
 
+    function searchEngineLabel() {
+        return Catalog.searchEngineLabel(searchEngine)
+    }
+
     function resetDefaults() {
         theme = "system"
         searchEngine = "google"

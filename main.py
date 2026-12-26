@@ -92,6 +92,12 @@ QIcon.setThemeSearchPaths(QIcon.themeSearchPaths() + [
 ])
 QIcon.setThemeName("Adwaita")
 
+# Presse-papiers fiable (les TextEdit cachés QML peuvent perdre leur sélection).
+class ClipboardBridge(QObject):
+    @Slot(str)
+    def copyText(self, text):
+        QGuiApplication.clipboard().setText(text or "")
+
 engine = QQmlApplicationEngine()
 engine.addImportPath(str(BASE / "qml"))
 data = json.loads((BASE / "bookmarks.json").read_text(encoding="utf-8"))
@@ -104,6 +110,7 @@ else:
 web_theme = WebThemeBridge(DEBUG_PORT, app)
 ctx = engine.rootContext()
 ctx.setContextProperty("webTheme", web_theme)
+ctx.setContextProperty("clipboardBridge", ClipboardBridge(app))
 ctx.setContextProperty("bookmarks", bookmarks)
 ctx.setContextProperty("folders", folders)
 ctx.setContextProperty("personal", personal)

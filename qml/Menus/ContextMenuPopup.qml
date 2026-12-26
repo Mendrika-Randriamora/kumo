@@ -6,6 +6,7 @@ Popup {
     id: root
 
     modal: true
+    focus: true
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
 
     // Position souhaitée (passée à openAt)

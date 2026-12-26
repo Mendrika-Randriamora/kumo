@@ -70,3 +70,10 @@ function searchUrl(engineId, query) {
             return searchEngines[i].url + q
     return searchEngines[0].url + q
 }
+
+function searchEngineLabel(engineId) {
+    for (var i = 0; i < searchEngines.length; i++)
+        if (searchEngines[i].id === engineId)
+            return searchEngines[i].label
+    return searchEngines[0].label
+}

@@ -1,6 +1,9 @@
 import QtQuick
 import QtQuick.Window
+import QtCore
+import QtQuick.Dialogs
 import QtWebEngine
+import QtTextToSpeech
 import "settings"
 import Menus 1.0
 
@@ -36,6 +39,14 @@ Window {
     property int workspaceSeq: 1
     property int tabRevision: 0
     property bool libraryOpen: false
+    property var pageMenuData: ({})
+    property var pageMenuTab: null
+    property var pendingDownload: null
+    property var externalWindows: []
+    property var devToolsWindows: []
+    property var privateProfile: null
+    property bool speechActive: false
+    property string toastText: ""
     readonly property alias tabs: tabModel
     readonly property alias workspaces: workspaceModel
 
@@ -287,6 +298,8 @@ Window {
         const kind = closing.kind || "normal"
         // Les onglets épinglés/essentiels ne se ferment pas par raccourci
         if (!force && kind !== "normal") return
+        const closingItem = views.itemAt(i)
+        if (closingItem) closeDevToolsForTab(closingItem)
         const wsId = closing.workspaceId || activeWorkspaceId
         const wasCurrent = i === current
         tabModel.remove(i)
@@ -328,6 +341,7 @@ Window {
     readonly property alias history: historyModel
     property var webProfile: null
     WebEngineProfilePrototype { id: webProfilePrototype; storageName: "kumo" }
+    WebEngineProfilePrototype { id: privateProfilePrototype }
 
     function recordHistory(u) {
         if (!/^https?:\/\//i.test(u)) return
@@ -373,6 +387,12 @@ Window {
                     if (v) v.openRequest(request)
                 }
                 onWindowCloseRequested: root.closeTab(index)
+                onPdfPrintingFinished: (filePath, success) => {
+                    if (success)
+                        root.notify("PDF enregistré : " + root.localPathFromUrl(filePath))
+                    else
+                        root.notify("Échec de l’export PDF.")
+                }
             }
         }
     }
@@ -437,26 +457,61 @@ Window {
     // —— Menus contextuels ——
     PageContextMenu {
         id: pageContextMenu
-        onBackRequested: if (view) view.goBack()
-        onForwardRequested: if (view) view.goForward()
-        onReloadRequested: if (view) view.reload()
+        onBackRequested: root.pageGoBack()
+        onForwardRequested: root.pageGoForward()
+        onReloadRequested: root.pageReload()
+        onSavePageRequested: root.askSavePage()
+        onPrintPageRequested: root.askPrintPage()
+        onCastRequested: root.notify("Caster : aucun appareil compatible détecté.")
+        onTranslateRequested: (targetCode) => root.translatePage(targetCode)
+        onViewSourceRequested: root.viewPageSource()
+        onInspectRequested: root.openDevTools()
+
+        onCopySelectionRequested: root.copyText(pageContextMenu.selectedText)
+        onSearchSelectionRequested: (text) => root.searchSelection(text)
+        onReadAloudRequested: (text) => root.readAloud(text)
+        onCopySelectionLinkRequested: (text) => root.copySelectionLink(text)
+
+        onOpenLinkInNewTabRequested: (url) => root.openUrlInNewTab(url)
+        onOpenLinkInNewWindowRequested: (url) => root.openExternalWindow(url, false)
+        onOpenLinkInPrivateWindowRequested: (url) => root.openExternalWindow(url, true)
+        onCopyLinkUrlRequested: (url) => root.copyWithNotice(url, "Adresse du lien copiée.")
+        onSaveLinkRequested: (url) => root.askSaveLink(url)
+
+        onOpenImageInNewTabRequested: (url) => root.openUrlInNewTab(url)
+        onSaveImageRequested: (url) => root.askSaveImage(url)
+        onCopyImageRequested: root.pageWebAction(WebEngineView.CopyImageToClipboard)
+        onCopyImageUrlRequested: (url) => root.copyWithNotice(url, "Adresse de l’image copiée.")
+        onSearchImageRequested: (url) => root.searchImage(url)
+
+        onToggleMediaPlayRequested: root.pageWebAction(WebEngineView.ToggleMediaPlayPause)
+        onToggleMediaMuteRequested: root.pageWebAction(WebEngineView.ToggleMediaMute)
+        onToggleMediaLoopRequested: root.pageWebAction(WebEngineView.ToggleMediaLoop)
+        onToggleMediaControlsRequested: root.pageWebAction(WebEngineView.ToggleMediaControls)
+        onTogglePictureInPictureRequested: (url) => root.togglePictureInPicture(url)
+        onSaveMediaRequested: (url) => root.askSaveMedia(url)
+        onCopyMediaUrlRequested: (url) => root.copyWithNotice(url, "Adresse du média copiée.")
+
+        onUndoRequested: root.pageWebAction(WebEngineView.Undo)
+        onRedoRequested: root.pageWebAction(WebEngineView.Redo)
+        onCutRequested: root.pageWebAction(WebEngineView.Cut)
+        onCopyRequested: root.pageWebAction(WebEngineView.Copy)
+        onPasteRequested: root.pageWebAction(WebEngineView.Paste)
+        onDeleteRequested: root.pageDeleteSelection()
+        onSelectAllRequested: root.pageWebAction(WebEngineView.SelectAll)
+
+        // Compatibilité avec les anciens signaux
         onBookmarkToggled: (bookmarked) => {
-            if (view) {
-                console.log("[Page] Bookmark toggled:", bookmarked, "for", view.url.toString())
-            }
+            if (root.view)
+                console.log("[Page] Bookmark toggled:", bookmarked, "for", root.view.url.toString())
         }
-        onSavePageRequested: () => {
-            if (view) console.log("[Page] Save page:", view.url.toString())
-        }
-        onSelectAllRequested: () => console.log("[Page] Select all")
         onScreenshotRequested: () => {
-            if (view) console.log("[Page] Screenshot:", view.url.toString())
-        }
-        onInspectRequested: () => {
-            if (view) console.log("[Page] Inspect:", view.url.toString())
+            if (root.view)
+                console.log("[Page] Screenshot:", root.view.url.toString())
         }
         onSendToMobileRequested: (device) => {
-            if (view) console.log("[Page] Send to mobile:", device, view.url.toString())
+            if (root.view)
+                console.log("[Page] Send to mobile:", device, root.view.url.toString())
         }
     }
 
@@ -483,8 +538,392 @@ Window {
     }
 
     /// Ouvre le menu contextuel de page à la position (x, y) du curseur.
-    function openPageContextMenu(x, y) {
+    function openPageContextMenu(x, y, data, sourceTab) {
+        const tab = sourceTab || view
+        pageMenuTab = tab
+        const base = data || ({})
+        const enriched = Object.assign({}, base, {
+            pageUrl: base.pageUrl || (tab ? tab.url.toString() : ""),
+            pageLanguage: base.pageLanguage !== undefined ? base.pageLanguage : (tab ? tab.pageLanguage : ""),
+            searchEngineName: settings.searchEngineLabel(),
+            canGoBack: base.canGoBack !== undefined ? base.canGoBack : (tab ? tab.canGoBack : false),
+            canGoForward: base.canGoForward !== undefined ? base.canGoForward : (tab ? tab.canGoForward : false)
+        })
+        pageMenuData = enriched
+        pageContextMenu.speechActive = root.speechActive
+        pageContextMenu.data = enriched
         pageContextMenu.openAt(x, y)
+    }
+
+    /// Met à jour la langue affichée dans le menu si la détection arrive après son ouverture.
+    function updatePageMenuLanguage(tab, language) {
+        if (pageMenuTab !== tab || !pageContextMenu.visible || !pageMenuData)
+            return
+        if (String(pageMenuData.pageLanguage || "") === String(language || ""))
+            return
+        const updated = Object.assign({}, pageMenuData, { pageLanguage: language })
+        pageMenuData = updated
+        pageContextMenu.data = updated
+    }
+
+    // —— Actions du menu contextuel de page ——
+    function pageTarget() {
+        return pageMenuTab ? pageMenuTab : view
+    }
+    function pageGoBack() {
+        const tab = pageTarget()
+        if (tab) tab.goBack()
+    }
+    function pageGoForward() {
+        const tab = pageTarget()
+        if (tab) tab.goForward()
+    }
+    function pageReload() {
+        const tab = pageTarget()
+        if (tab) tab.reload()
+    }
+    function pageWebAction(action) {
+        const tab = pageTarget()
+        if (tab) tab.triggerWebAction(action)
+    }
+    function pageDeleteSelection() {
+        const tab = pageTarget()
+        if (tab) tab.deleteSelection()
+    }
+
+    function copyText(value) {
+        const text = String(value || "")
+        if (text === "") return
+        if (typeof clipboardBridge !== "undefined" && clipboardBridge && typeof clipboardBridge.copyText === "function") {
+            clipboardBridge.copyText(text)
+            return
+        }
+        clipboardHelper.text = text
+        clipboardHelper.selectAll()
+        clipboardHelper.copy()
+    }
+    function copyWithNotice(value, message) {
+        const text = String(value || "")
+        if (text === "") return
+        copyText(text)
+        if (message) notify(message)
+    }
+    function notify(message) {
+        if (message && message !== "")
+            toast.showMessage(message)
+    }
+
+    function searchSelection(text) {
+        const q = String(text || "").trim()
+        if (q === "") return
+        newTab(settings.searchUrl(q))
+    }
+    function searchImage(url) {
+        const u = String(url || "")
+        if (u === "") return
+        newTab("https://lens.google.com/uploadbyurl?url=" + encodeURIComponent(u))
+    }
+    function copySelectionLink(text) {
+        const tab = pageTarget()
+        const data = pageMenuData || ({})
+        let base = String(data.pageUrl || (tab ? tab.url.toString() : ""))
+        if (base === "") return
+        const hash = base.indexOf("#")
+        if (hash >= 0) base = base.slice(0, hash)
+        const clean = String(text || "").trim().replace(/\s+/g, " ")
+        if (clean === "") return
+        copyText(base + "#:~:text=" + encodeURIComponent(clean))
+        notify("Lien vers la sélection copié.")
+    }
+    function readAloud(text) {
+        const t = String(text || "").trim()
+        if (t === "") return
+        if (root.speechActive) {
+            speech.stop()
+            return
+        }
+        if (typeof speech.availableEngines === "function" && speech.availableEngines().length === 0) {
+            notify("Synthèse vocale indisponible.")
+            return
+        }
+        try {
+            speech.stop()
+            speech.say(t)
+            notify("Lecture à voix haute…")
+        } catch (e) {
+            notify("Synthèse vocale indisponible.")
+        }
+    }
+    function translatePage(targetCode) {
+        const tab = pageTarget()
+        const data = pageMenuData || ({})
+        const pageUrl = String(data.pageUrl || (tab ? tab.url.toString() : ""))
+        if (pageUrl === "") return
+        const tl = targetCode === "en" ? "en" : "fr"
+        newTab("https://translate.google.com/translate?hl=fr&sl=auto&tl=" + tl + "&u=" + encodeURIComponent(pageUrl))
+    }
+    function viewPageSource() {
+        const tab = pageTarget()
+        const data = pageMenuData || ({})
+        let pageUrl = String(data.pageUrl || (tab ? tab.url.toString() : ""))
+        if (pageUrl === "") return
+        if (!/^view-source:/i.test(pageUrl))
+            pageUrl = "view-source:" + pageUrl
+        newTab(pageUrl)
+    }
+    function openUrlInNewTab(url) {
+        const u = String(url || "")
+        if (u !== "") newTab(u)
+    }
+    function togglePictureInPicture(mediaUrl) {
+        const tab = pageTarget()
+        if (!tab) return
+        tab.togglePictureInPicture(mediaUrl, function(result) {
+            if (result === "no-video")
+                root.notify("Aucune vidéo à afficher en image dans l’image.")
+            else if (result === "unsupported")
+                root.notify("Image dans l’image non prise en charge par ce lecteur.")
+            else if (result === "rejected")
+                root.notify("Image dans l’image indisponible pour cette vidéo.")
+        })
+    }
+
+    function createExternalWindow(url, isPrivate) {
+        const comp = Qt.createComponent("ExternalWindow.qml")
+        if (!comp || comp.status === Component.Error) {
+            if (comp) console.log("[Window] erreur:", comp.errorString())
+            notify("Impossible d’ouvrir une nouvelle fenêtre.")
+            return null
+        }
+        const w = comp.createObject(root, {
+            browser: root,
+            webProfileRef: isPrivate ? privateProfile : webProfile,
+            privateWindow: !!isPrivate,
+            initialUrl: String(url || "")
+        })
+        if (!w) {
+            notify("Impossible d’ouvrir une nouvelle fenêtre.")
+            return null
+        }
+        externalWindows = externalWindows.concat([w])
+        return w
+    }
+    function openExternalWindow(url, isPrivate) {
+        return createExternalWindow(url, isPrivate)
+    }
+    function forgetExternalWindow(win) {
+        externalWindows = externalWindows.filter(w => w !== win)
+    }
+
+    function openDevTools() {
+        const tab = pageTarget()
+        if (!tab) return
+        for (let i = 0; i < devToolsWindows.length; i++) {
+            const existing = devToolsWindows[i]
+            if (existing && existing.inspectedTab === tab) {
+                existing.show()
+                existing.raise()
+                existing.requestActivate()
+                return
+            }
+        }
+        const comp = Qt.createComponent("DevToolsWindow.qml")
+        if (!comp || comp.status === Component.Error) {
+            if (comp) console.log("[DevTools] erreur:", comp.errorString())
+            notify("Impossible d’ouvrir les outils de développement.")
+            return
+        }
+        const w = comp.createObject(root, {
+            browser: root,
+            inspectedTab: tab,
+            targetView: tab.webView
+        })
+        if (!w) {
+            notify("Impossible d’ouvrir les outils de développement.")
+            return
+        }
+        devToolsWindows = devToolsWindows.concat([w])
+    }
+    function forgetDevToolsWindow(win) {
+        devToolsWindows = devToolsWindows.filter(w => w !== win)
+    }
+    function closeDevToolsForTab(tab) {
+        if (!tab) return
+        for (let i = devToolsWindows.length - 1; i >= 0; i--) {
+            const w = devToolsWindows[i]
+            if (w && w.inspectedTab === tab) {
+                try { w.close() } catch (e) {}
+            }
+        }
+    }
+
+    function defaultDownloadDir() {
+        const dir = StandardPaths.writableLocation(StandardPaths.DownloadLocation)
+        return dir || StandardPaths.writableLocation(StandardPaths.HomeLocation) || ""
+    }
+    function defaultFolderUrl() {
+        return pathToFileUrl(defaultDownloadDir())
+    }
+    function pathToFileUrl(path) {
+        let p = String(path || "")
+        if (p === "") return ""
+        if (/^[a-z]+:\/\//i.test(p)) return p
+        if (p.charAt(0) !== "/") p = "/" + p
+        const encoded = p.split("/").map((seg, i) => i === 0 ? "" : encodeURIComponent(seg)).join("/")
+        return "file://" + encoded
+    }
+    function localPathFromUrl(fileUrl) {
+        let s = String(fileUrl || "")
+        if (s.startsWith("file://")) {
+            s = s.slice(7)
+            try { s = decodeURIComponent(s) } catch (e) {}
+        }
+        return s
+    }
+    function splitPath(path) {
+        const p = String(path || "")
+        const i = p.lastIndexOf("/")
+        if (i < 0) return { dir: "", name: p }
+        return { dir: p.slice(0, i), name: p.slice(i + 1) }
+    }
+    function safeName(text, fallback) {
+        let s = String(text || "").replace(/[\\/:*?"<>|]+/g, "_").replace(/\s+/g, " ").trim()
+        if (s === "") s = fallback || "page"
+        if (s.length > 80) s = s.slice(0, 80)
+        return s
+    }
+    function suggestedNameFromUrl(url, fallback, fallbackExt) {
+        let s = String(url || "").split("#")[0].split("?")[0]
+        let base = ""
+        if (!/^data:/i.test(s)) {
+            const slash = s.lastIndexOf("/")
+            base = slash >= 0 ? s.slice(slash + 1) : s
+            try { base = decodeURIComponent(base) } catch (e) {}
+            base = base.replace(/[\\/:*?"<>|]+/g, "_").trim()
+        }
+        if (base === "" || base === "." || base === "..")
+            base = fallback || "fichier"
+        if (fallbackExt && !/\.[a-z0-9]{1,8}$/i.test(base))
+            base += "." + fallbackExt
+        return base
+    }
+    function extensionOf(name, fallback) {
+        const m = /\.([a-z0-9]{1,8})$/i.exec(String(name || ""))
+        return m ? m[1].toLowerCase() : (fallback || "")
+    }
+
+    function prepareSaveDialog(purpose, sourceUrl, dialogTitle, filters, suffix, suggestedName) {
+        saveFileDialog.purpose = purpose
+        saveFileDialog.sourceUrl = sourceUrl || ""
+        saveFileDialog.title = dialogTitle
+        saveFileDialog.nameFilters = filters
+        saveFileDialog.defaultSuffix = suffix || ""
+        const folder = defaultFolderUrl()
+        saveFileDialog.currentFolder = folder
+        if (suggestedName && folder !== "")
+            saveFileDialog.selectedFile = folder.replace(/\/+$/, "") + "/" + encodeURIComponent(suggestedName)
+        else
+            saveFileDialog.selectedFile = ""
+        saveFileDialog.open()
+    }
+    function askSavePage() {
+        const tab = pageTarget()
+        if (!tab || tab.showingInternal) {
+            notify("Enregistrement indisponible pour cette page.")
+            return
+        }
+        const name = safeName(tab.title || "page", "page") + ".html"
+        prepareSaveDialog("page", "", "Enregistrer la page sous...", ["Page web complète (*.html)"], "html", name)
+    }
+    function askPrintPage() {
+        const tab = pageTarget()
+        if (!tab || tab.showingInternal) {
+            notify("Impression indisponible pour cette page.")
+            return
+        }
+        const name = safeName(tab.title || "page", "page") + ".pdf"
+        prepareSaveDialog("pdf", "", "Imprimer en PDF", ["Document PDF (*.pdf)"], "pdf", name)
+    }
+    function askSaveLink(url) {
+        const u = String(url || "")
+        if (u === "") return
+        const name = suggestedNameFromUrl(u, "lien", "")
+        prepareSaveDialog("link", u, "Enregistrer le lien sous...", ["Tous les fichiers (*)"], "", name)
+    }
+    function askSaveImage(url) {
+        const u = String(url || "")
+        if (u === "") return
+        const name = suggestedNameFromUrl(u, "image", "png")
+        prepareSaveDialog("image", u, "Enregistrer l’image sous...",
+            ["Images (*.png *.jpg *.jpeg *.gif *.webp *.svg *.bmp *.ico *.avif)", "Tous les fichiers (*)"],
+            extensionOf(name, "png"), name)
+    }
+    function askSaveMedia(url) {
+        const u = String(url || "")
+        if (u === "") return
+        const data = pageMenuData || ({})
+        const isVideo = Number(data.mediaType || 0) === 2
+        const fallback = isVideo ? "video" : "audio"
+        const ext = isVideo ? "mp4" : "mp3"
+        const name = suggestedNameFromUrl(u, fallback, ext)
+        prepareSaveDialog("media", u, isVideo ? "Enregistrer la vidéo sous..." : "Enregistrer l’audio sous...",
+            ["Tous les fichiers (*)"], ext, name)
+    }
+    function handleSaveDialogAccepted(purpose, sourceUrl, fileUrl) {
+        const path = localPathFromUrl(fileUrl)
+        saveFileDialog.purpose = ""
+        saveFileDialog.sourceUrl = ""
+        if (path === "") return
+        const parts = splitPath(path)
+        const tab = pageTarget()
+        if (purpose === "page") {
+            if (!tab) { notify("Onglet introuvable."); return }
+            tab.savePage(path)
+            notify("Page enregistrée : " + parts.name)
+        } else if (purpose === "pdf") {
+            if (!tab) { notify("Onglet introuvable."); return }
+            tab.printToPdf(path)
+            notify("Export PDF en cours : " + parts.name)
+        } else if (purpose === "link" || purpose === "image" || purpose === "media") {
+            startDownload(purpose, sourceUrl, parts.dir, parts.name)
+        }
+    }
+    function startDownload(kind, url, directory, fileName) {
+        const tab = pageTarget()
+        if (!tab) {
+            notify("Onglet introuvable.")
+            return
+        }
+        pendingDownload = { kind: kind, url: url || "", directory: directory || "", fileName: fileName || "" }
+        pendingDownloadTimer.restart()
+        if (kind === "link")
+            tab.triggerWebAction(WebEngineView.DownloadLinkToDisk)
+        else if (kind === "image")
+            tab.triggerWebAction(WebEngineView.DownloadImageToDisk)
+        else if (kind === "media")
+            tab.triggerWebAction(WebEngineView.DownloadMediaToDisk)
+    }
+    function handleDownloadRequested(download) {
+        if (!download) return
+        pendingDownloadTimer.stop()
+        const pending = pendingDownload
+        pendingDownload = null
+        if (pending && pending.directory !== "") {
+            download.downloadDirectory = pending.directory
+            download.downloadFileName = pending.fileName
+        } else {
+            const dir = defaultDownloadDir()
+            if (dir !== "") download.downloadDirectory = dir
+            if (pending && pending.fileName)
+                download.downloadFileName = pending.fileName
+        }
+        try {
+            download.accept()
+        } catch (e) {
+            console.log("[Download] impossible d’accepter le téléchargement :", e)
+        }
+        const name = download.downloadFileName || download.suggestedFileName || ""
+        notify(name !== "" ? "Téléchargement démarré : " + name : "Téléchargement démarré.")
     }
 
     /// Ouvre le menu contextuel d'onglet pour l'onglet donné à la position (x, y).
@@ -502,8 +941,90 @@ Window {
         tabContextMenu.openAt(x, y)
     }
 
+    TextEdit { id: clipboardHelper; visible: false }
+
+    TextToSpeech {
+        id: speech
+        locale: Qt.locale("fr_FR")
+        onStateChanged: (state) => {
+            root.speechActive = state === TextToSpeech.Speaking
+                || state === TextToSpeech.Synthesizing
+                || state === TextToSpeech.Paused
+        }
+    }
+
+    Rectangle {
+        id: toast
+        z: 2000
+        visible: opacity > 0
+        opacity: root.toastText !== "" ? 1 : 0
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 28
+        width: Math.min(root.width - 80, Math.max(120, toastLabel.implicitWidth + 32))
+        height: 40
+        radius: 10
+        color: root.dark ? "#3b3d42" : "#303236"
+        border.color: root.hi
+        border.width: 1
+        Behavior on opacity { NumberAnimation { duration: 140 } }
+
+        Text {
+            id: toastLabel
+            anchors.centerIn: parent
+            width: parent.width - 24
+            text: root.toastText
+            color: "#ffffff"
+            font.pixelSize: 13
+            elide: Text.ElideRight
+            horizontalAlignment: Text.AlignHCenter
+        }
+        Timer {
+            id: toastTimer
+            interval: 2800
+            onTriggered: root.toastText = ""
+        }
+        function showMessage(message) {
+            root.toastText = String(message || "")
+            toastTimer.restart()
+        }
+    }
+
+    FileDialog {
+        id: saveFileDialog
+        property string purpose: ""
+        property string sourceUrl: ""
+        fileMode: FileDialog.SaveFile
+        title: "Enregistrer sous"
+        acceptLabel: "Enregistrer"
+        rejectLabel: "Annuler"
+        onAccepted: root.handleSaveDialogAccepted(purpose, sourceUrl, selectedFile)
+        onRejected: {
+            saveFileDialog.purpose = ""
+            saveFileDialog.sourceUrl = ""
+        }
+    }
+
+    Timer {
+        id: pendingDownloadTimer
+        interval: 3000
+        onTriggered: root.pendingDownload = null
+    }
+
+    Connections {
+        target: root.webProfile
+        ignoreUnknownSignals: true
+        function onDownloadRequested(download) { root.handleDownloadRequested(download) }
+    }
+    Connections {
+        target: root.privateProfile
+        ignoreUnknownSignals: true
+        function onDownloadRequested(download) { root.handleDownloadRequested(download) }
+    }
+
     Component.onCompleted: {
         webProfile = webProfilePrototype.instance()
+        privateProfile = privateProfilePrototype.instance()
         pinned = settings.pinned
         showTabs = settings.showTabs
         webTheme.setDark(dark)
