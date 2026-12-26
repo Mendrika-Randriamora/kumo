@@ -451,7 +451,7 @@ Rectangle {
             contentHeight: contentCol.implicitHeight
             flickableDirection: Flickable.VerticalFlick
             boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+            ScrollBar.vertical: OverlayScrollBar { policy: ScrollBar.AsNeeded }
 
             ColumnLayout {
                 id: contentCol
@@ -738,7 +738,7 @@ Rectangle {
                 model: tabSearch.results
                 spacing: 2
                 boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                ScrollBar.vertical: OverlayScrollBar { policy: ScrollBar.AsNeeded }
 
                 delegate: Rectangle {
                     id: resultRow

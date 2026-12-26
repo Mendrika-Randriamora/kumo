@@ -5,6 +5,7 @@ from PySide6.QtGui import QGuiApplication, QIcon
 from PySide6.QtNetwork import QAbstractSocket
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtWebEngineQuick import QtWebEngineQuick
+from PySide6.QtWebEngineCore import QWebEngineScript
 from PySide6.QtWebSockets import QWebSocket
 
 # Propage le thème de Kumo (prefers-color-scheme) aux pages WebEngine via le
@@ -98,6 +99,72 @@ class ClipboardBridge(QObject):
     def copyText(self, text):
         QGuiApplication.clipboard().setText(text or "")
 
+# Barre de défilement ultra-fine (2 px) appliquée à toutes les pages WebEngine.
+def make_thin_scrollbar_script():
+    css = """
+    ::-webkit-scrollbar {
+      width: 2px !important;
+      height: 2px !important;
+      background: transparent !important;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent !important;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #9a9aa0 !important;
+      border-radius: 999px !important;
+      min-height: 28px;
+      min-width: 28px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #7c7c82 !important;
+    }
+    ::-webkit-scrollbar-thumb:active {
+      background: #6e6e73 !important;
+    }
+    ::-webkit-scrollbar-corner {
+      background: transparent !important;
+    }
+    @media (prefers-color-scheme: dark) {
+      ::-webkit-scrollbar-thumb {
+        background: #8e8e93 !important;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #aeaeb2 !important;
+      }
+      ::-webkit-scrollbar-thumb:active {
+        background: #c7c7cc !important;
+      }
+    }
+    """
+    js = """(function () {
+      var css = %s;
+      function inject() {
+        var root = document.documentElement;
+        if (!root) return false;
+        if (document.getElementById("kumo-thin-scrollbar")) return true;
+        var style = document.createElement("style");
+        style.id = "kumo-thin-scrollbar";
+        style.textContent = css;
+        (document.head || root).appendChild(style);
+        return true;
+      }
+      if (!inject()) {
+        var observer = new MutationObserver(function () {
+          if (inject()) observer.disconnect();
+        });
+        observer.observe(document, { childList: true, subtree: true });
+      }
+    })();""" % json.dumps(css)
+    script = QWebEngineScript()
+    script.setName("kumo-thin-scrollbar")
+    script.setSourceCode(js)
+    script.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)
+    script.setWorldId(QWebEngineScript.ScriptWorldId.MainWorld)
+    script.setRunsOnSubFrames(True)
+    return script
+
+
 engine = QQmlApplicationEngine()
 engine.addImportPath(str(BASE / "qml"))
 data = json.loads((BASE / "bookmarks.json").read_text(encoding="utf-8"))
@@ -111,6 +178,8 @@ web_theme = WebThemeBridge(DEBUG_PORT, app)
 ctx = engine.rootContext()
 ctx.setContextProperty("webTheme", web_theme)
 ctx.setContextProperty("clipboardBridge", ClipboardBridge(app))
+thin_scrollbar_script = make_thin_scrollbar_script()
+ctx.setContextProperty("thinScrollbarScript", thin_scrollbar_script)
 ctx.setContextProperty("bookmarks", bookmarks)
 ctx.setContextProperty("folders", folders)
 ctx.setContextProperty("personal", personal)

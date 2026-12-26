@@ -89,7 +89,7 @@ Item {
                 contentWidth: cardsRow.width
                 contentHeight: cardsRow.height
                 boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.horizontal: ScrollBar { policy: ScrollBar.AsNeeded }
+                ScrollBar.horizontal: OverlayScrollBar { policy: ScrollBar.AsNeeded }
 
                 Row {
                     id: cardsRow
@@ -317,7 +317,7 @@ Item {
                 contentWidth: width
                 contentHeight: cardCol.implicitHeight
                 boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                ScrollBar.vertical: OverlayScrollBar { policy: ScrollBar.AsNeeded }
 
                 ColumnLayout {
                     id: cardCol

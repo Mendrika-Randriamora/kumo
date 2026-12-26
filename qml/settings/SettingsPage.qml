@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.impl
 import QtQuick.Layouts
+import ".."
 import "settingsCatalog.js" as Catalog
 
 Item {
@@ -192,7 +193,7 @@ Item {
                 contentHeight: contentCol.implicitHeight + 64
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                ScrollBar.vertical: OverlayScrollBar { policy: ScrollBar.AsNeeded }
 
                 ColumnLayout {
                     id: contentCol

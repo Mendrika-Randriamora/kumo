@@ -1025,6 +1025,12 @@ Window {
     Component.onCompleted: {
         webProfile = webProfilePrototype.instance()
         privateProfile = privateProfilePrototype.instance()
+        if (typeof thinScrollbarScript !== "undefined" && thinScrollbarScript) {
+            if (webProfile && webProfile.userScripts)
+                webProfile.userScripts.insert(thinScrollbarScript)
+            if (privateProfile && privateProfile.userScripts)
+                privateProfile.userScripts.insert(thinScrollbarScript)
+        }
         pinned = settings.pinned
         showTabs = settings.showTabs
         webTheme.setDark(dark)

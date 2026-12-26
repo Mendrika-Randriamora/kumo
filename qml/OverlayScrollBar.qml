@@ -4,15 +4,15 @@ import QtQuick.Controls
 ScrollBar {
     id: control
 
-    // Épaisseur : s'élargit légèrement au survol comme sur les navigateurs modernes
-    property real thinWidth: 6
-    property real hoverWidth: 9
+    // Barre la plus fine possible : pilule visible de 2 px au repos,
+    // 4 px au survol, avec une marge minimale d'1 px sur les bords.
+    property real thinWidth: 4
+    property real hoverWidth: 6
 
     implicitWidth: orientation === Qt.Vertical ? (hovered || pressed ? hoverWidth : thinWidth) : 0
     implicitHeight: orientation === Qt.Horizontal ? (hovered || pressed ? hoverWidth : thinWidth) : 0
 
-    // Marge par rapport au bord de l'écran (comme sur la capture)
-    padding: 2
+    padding: 1
 
     // Animation fluide lors de l'élargissement au survol
     Behavior on implicitWidth { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
