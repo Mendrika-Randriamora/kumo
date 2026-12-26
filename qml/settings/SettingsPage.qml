@@ -63,11 +63,16 @@ Item {
                     Layout.fillWidth: true
                     Layout.bottomMargin: 18
                     spacing: 12
-                    IconImage {
-                        name: "web-browser-symbolic"
-                        color: page.browser.fg
-                        sourceSize: Qt.size(24, 24)
-                        width: 24; height: 24
+                    Image {
+                        Layout.alignment: Qt.AlignVCenter
+                        Layout.preferredWidth: 46
+                        Layout.preferredHeight: 27
+                        source: Qt.resolvedUrl(page.browser && page.browser.dark
+                            ? "../../assets/kumo-white.svg" : "../../assets/kumo-dark.svg")
+                        sourceSize: Qt.size(92, 54)
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        asynchronous: false
                     }
                     Text {
                         text: "Paramètres"

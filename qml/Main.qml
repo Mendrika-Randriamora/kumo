@@ -88,6 +88,7 @@ Window {
     property var privateProfile: null
     property bool speechActive: false
     property string toastText: ""
+    property bool splashVisible: true
     readonly property alias tabs: tabModel
     readonly property alias workspaces: workspaceModel
 
@@ -659,6 +660,42 @@ Window {
         anchors.right: parent.right
         anchors.topMargin: 8
         anchors.rightMargin: 8
+    }
+
+    // Écran de démarrage : logo centré seul, fond adapté au thème.
+    Rectangle {
+        id: splash
+        anchors.fill: parent
+        z: 5000
+        visible: opacity > 0
+        opacity: root.splashVisible ? 1 : 0
+        color: root.dark ? root.side : "#ffffff"
+        Behavior on opacity { NumberAnimation { duration: 380; easing.type: Easing.InOutQuad } }
+
+        // Bloque les interactions avec l'interface pendant le splash.
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.AllButtons
+            hoverEnabled: true
+            onWheel: (wheel) => wheel.accepted = true
+        }
+
+        Image {
+            anchors.centerIn: parent
+            width: Math.min(260, root.width * 0.32)
+            height: width * 409 / 688
+            source: Qt.resolvedUrl(root.dark ? "../assets/kumo-white.svg" : "../assets/kumo-dark.svg")
+            sourceSize: Qt.size(Math.round(width * 2), Math.round(height * 2))
+            fillMode: Image.PreserveAspectFit
+            smooth: true
+            asynchronous: false
+        }
+    }
+
+    Timer {
+        interval: 1500
+        running: true
+        onTriggered: root.splashVisible = false
     }
 
     Shortcut { sequence: "Ctrl+T"; onActivated: palette.show(true) }
