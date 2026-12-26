@@ -133,7 +133,7 @@ Item {
                     height: 40
                     radius: 20
                     color: page.browser.pop
-                    border.color: searchField.activeFocus ? page.browser.accent : page.browser.hi
+                    border.color: page.browser.hi
                     border.width: 1
 
                     RowLayout {

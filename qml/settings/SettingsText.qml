@@ -40,7 +40,7 @@ ColumnLayout {
         background: Rectangle {
             color: root.browser.bg
             radius: 8
-            border.color: parent.activeFocus ? root.browser.accent : root.browser.hi
+            border.color: root.browser.hi
             border.width: 1
         }
         onAccepted: focus = false

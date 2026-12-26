@@ -21,6 +21,30 @@ Window {
     readonly property color accent: dark ? "#78aeed" : "#3584e4"
     readonly property color bg: dark ? "#222226" : "#fafafb"
     readonly property color side: dark ? "#2e2e32" : "#ebebed"
+    readonly property var workspaceColorMap: ({
+        "violet": dark ? "#2f2638" : "#ece4f6",
+        "bleu": dark ? "#1f2c3b" : "#dfeaf6",
+        "turquoise": dark ? "#1e3535" : "#dceeed",
+        "vert": dark ? "#213429" : "#e0f0e2",
+        "ambre": dark ? "#3a2f20" : "#f5ead8",
+        "rose": dark ? "#3b242b" : "#f7e1e5",
+        "ardoise": dark ? "#2a2a2e" : "#e4e4e7"
+    })
+    readonly property color activeSidebarColor: {
+        if (currentWorkspace >= 0 && currentWorkspace < workspaceModel.count) {
+            const c = String(workspaceModel.get(currentWorkspace).sidebarColor || "")
+            if (c !== "") return workspaceColorFor(c)
+        }
+        return side
+    }
+    readonly property var workspaceColorChoices: {
+        const keys = ["violet", "bleu", "turquoise", "vert", "ambre", "rose", "ardoise"]
+        const labels = ["Violet", "Bleu", "Turquoise", "Vert", "Ambre", "Rose", "Ardoise"]
+        const out = [{ value: "", color: side, label: "Défaut" }]
+        for (let i = 0; i < keys.length; i++)
+            out.push({ value: keys[i], color: workspaceColorMap[keys[i]], label: labels[i] })
+        return out
+    }
     readonly property color pop: dark ? "#36363a" : "#ffffff"
     readonly property color hi: dark ? "#48484c" : "#dcdce0"
     readonly property color fg: dark ? "#ffffff" : "#222226"
@@ -38,7 +62,9 @@ Window {
     property var workspaceActiveTab: ({})
     property int workspaceSeq: 1
     property int tabRevision: 0
-    property bool libraryOpen: false
+    property bool libraryActive: false
+    property string libraryReturnWorkspaceId: ""
+    property string libraryReturnTabId: ""
     property var pageMenuData: ({})
     property var pageMenuTab: null
     property var pendingDownload: null
@@ -97,13 +123,17 @@ Window {
         return tabModel.count - 1
     }
     function newTab(url) {
+        if (isLibraryUrl(url)) {
+            openLibrary()
+            return
+        }
         const i = addTab(url, "normal", "Nouvel onglet")
         current = i
         sync()
     }
     /// Workspace initial : 6 Essentials + 1 onglet épinglé (page d'accueil).
     function createDefaultWorkspace() {
-        workspaceModel.append({ wsId: "ws_personal", name: "Personnel" })
+        workspaceModel.append({ wsId: "ws_personal", name: "Personnel", sidebarColor: "" })
         currentWorkspace = 0
         activeWorkspaceId = "ws_personal"
         const defaults = (typeof bookmarks !== "undefined" && bookmarks) ? bookmarks : []
@@ -117,16 +147,86 @@ Window {
         updateTabCounts()
         sync()
     }
-    /// Crée un workspace nommé automatiquement avec un onglet Accueil épinglé.
-    function addWorkspace() {
+    function workspaceColorFor(sidebarColor) {
+        const key = String(sidebarColor || "")
+        if (key === "") return side
+        const palette = workspaceColorMap
+        if (Object.prototype.hasOwnProperty.call(palette, key))
+            return palette[key]
+        return key
+    }
+    function workspaceColor(index) {
+        if (index < 0 || index >= workspaceModel.count) return side
+        return workspaceColorFor(workspaceModel.get(index).sidebarColor)
+    }
+    function nextWorkspaceName() {
+        return "Workspace " + (workspaceSeq + 1)
+    }
+    function initialWorkspaceColor() {
+        if (currentWorkspace >= 0 && currentWorkspace < workspaceModel.count)
+            return String(workspaceModel.get(currentWorkspace).sidebarColor || "")
+        return ""
+    }
+    function openWorkspaceDialog() {
+        workspaceDialog.openForNew()
+    }
+    /// Ouvre le dialogue de création, ou crée directement si un nom est fourni.
+    function addWorkspace(name, sidebarColor) {
+        if (typeof name === "string" && name.trim() !== "")
+            return createWorkspace(name, sidebarColor)
+        openWorkspaceDialog()
+        return -1
+    }
+    /// Crée un workspace avec le nom et la couleur de barre latérale choisis.
+    function createWorkspace(name, sidebarColor) {
+        const n = String(name || "").trim()
+        if (n === "") return -1
         const id = "ws_" + Date.now() + "_" + workspaceModel.count
         const index = workspaceModel.count
         workspaceSeq++
-        workspaceModel.append({ wsId: id, name: "Workspace " + workspaceSeq })
+        workspaceModel.append({
+            wsId: id,
+            name: n,
+            sidebarColor: String(sidebarColor || "")
+        })
         const pinnedIndex = addTab(settings.homePage, "pinned", "Accueil", id)
         const pinnedId = tabModel.get(pinnedIndex).id
-        activateWorkspace(index, pinnedId)
+        // Depuis la Librairie, créer un workspace ne quitte pas la vue.
+        if (!libraryActive)
+            activateWorkspace(index, pinnedId)
         return index
+    }
+    function isLibraryUrl(u) {
+        return /^kumo:\/\/library\/?(?:[?#].*)?$/i.test(String(u || ""))
+    }
+    /// Affiche la Librairie en plein écran, hors workspace.
+    function openLibrary() {
+        if (!libraryActive) {
+            libraryReturnWorkspaceId = activeWorkspaceId
+            libraryReturnTabId = current >= 0 && current < tabModel.count
+                ? String(tabModel.get(current).id) : ""
+            hovered = false
+        }
+        libraryActive = true
+    }
+    /// Revient au workspace actif avant l'ouverture de la Librairie.
+    function returnToWorkspace() {
+        if (!libraryActive) return
+        libraryActive = false
+        let index = workspaceIndexById(libraryReturnWorkspaceId)
+        if (index < 0) {
+            if (currentWorkspace >= 0 && currentWorkspace < workspaceModel.count)
+                return
+            index = 0
+        }
+        if (workspaceModel.count === 0) return
+        let tabId = libraryReturnTabId
+        if (tabId !== "" && tabIndexById(tabId) < 0)
+            tabId = ""
+        activateWorkspace(index, tabId)
+    }
+    function openSearchPalette(forNewTab) {
+        palette.show(!!forNewTab)
     }
     function renameWorkspace(index, name) {
         if (index < 0 || index >= workspaceModel.count) return
@@ -238,7 +338,24 @@ Window {
         const index = workspaceIndexById(wsId)
         if (index < 0) return
         activateWorkspace(index, tabId)
-        libraryOpen = false
+        libraryActive = false
+    }
+    /// Ouvre un workspace depuis la Librairie (double-clic sur sa carte).
+    function openWorkspace(index) {
+        if (index < 0 || index >= workspaceModel.count) return
+        activateWorkspace(index)
+        libraryActive = false
+    }
+    /// Réorganise les workspaces (glisser-déposer depuis la Librairie).
+    function moveWorkspace(from, to) {
+        if (from < 0 || from >= workspaceModel.count) return
+        if (to < 0 || to >= workspaceModel.count) return
+        if (from === to) return
+        const activeId = activeWorkspaceId
+        workspaceModel.move(from, to, 1)
+        const activeIndex = workspaceIndexById(activeId)
+        if (activeIndex >= 0)
+            currentWorkspace = activeIndex
     }
     function cycleTab(dir) {
         const idxs = []
@@ -331,8 +448,15 @@ Window {
         return settings.searchUrl(t)
     }
     function go(text, inNewTab) {
-        if (inNewTab || !view) newTab(resolve(text))
-        else view.url = resolve(text)
+        const target = resolve(text)
+        if (isLibraryUrl(target)) {
+            openLibrary()
+            return
+        }
+        if (libraryActive)
+            libraryActive = false
+        if (inNewTab || !view) newTab(target)
+        else view.url = target
     }
 
     ListModel { id: tabModel }
@@ -357,8 +481,10 @@ Window {
     }
 
     Item {
+        id: workspaceContent
         anchors.fill: parent
         anchors.leftMargin: root.pinned ? sidebar.width : 0
+        visible: !root.libraryActive
         Repeater {
             id: views
             model: tabModel
@@ -400,43 +526,58 @@ Window {
     // Zone de survol sur le bord gauche
     Item {
         width: 6; height: parent.height
+        visible: !root.libraryActive
         HoverHandler { id: edge; onHoveredChanged: root.updateHover() }
     }
     Sidebar {
         id: sidebar
         browser: root
         height: parent.height
+        visible: !root.libraryActive
         x: root.pinned || root.hovered ? 0 : -width
         Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
         onPointerChanged: root.updateHover()
         onNewTabRequested: palette.show(true)
-        onLibraryRequested: root.libraryOpen = !root.libraryOpen
+        onLibraryRequested: root.openLibrary()
     }
     Timer { id: hideTimer; interval: 350; onTriggered: root.hovered = false }
     function updateHover() {
+        if (root.libraryActive) {
+            hideTimer.stop()
+            hovered = false
+            return
+        }
         if (edge.hovered || sidebar.pointer) { hideTimer.stop(); hovered = true }
         else hideTimer.restart()
     }
 
     // Redimensionnement (droite, bas, coin)
-    MouseArea { anchors.right: parent.right; width: 4; height: parent.height; cursorShape: Qt.SizeHorCursor; onPressed: root.startSystemResize(Qt.RightEdge) }
-    MouseArea { anchors.bottom: parent.bottom; height: 4; width: parent.width; cursorShape: Qt.SizeVerCursor; onPressed: root.startSystemResize(Qt.BottomEdge) }
-    MouseArea { anchors.right: parent.right; anchors.bottom: parent.bottom; width: 12; height: 12; cursorShape: Qt.SizeFDiagCursor; onPressed: root.startSystemResize(Qt.RightEdge | Qt.BottomEdge) }
+    MouseArea { z: 500; anchors.right: parent.right; width: 4; height: parent.height; cursorShape: Qt.SizeHorCursor; onPressed: root.startSystemResize(Qt.RightEdge) }
+    MouseArea { z: 500; anchors.bottom: parent.bottom; height: 4; width: parent.width; cursorShape: Qt.SizeVerCursor; onPressed: root.startSystemResize(Qt.BottomEdge) }
+    MouseArea { z: 500; anchors.right: parent.right; anchors.bottom: parent.bottom; width: 12; height: 12; cursorShape: Qt.SizeFDiagCursor; onPressed: root.startSystemResize(Qt.RightEdge | Qt.BottomEdge) }
+
+    LibraryView {
+        id: libraryView
+        anchors.fill: parent
+        visible: root.libraryActive
+        z: 20
+        browser: root
+    }
 
     SearchPalette { id: palette; browser: root }
 
+    WorkspaceDialog {
+        id: workspaceDialog
+        browser: root
+    }
+
     WindowControls {
         browser: root
+        z: 600
         anchors.top: parent.top
         anchors.right: parent.right
         anchors.topMargin: 8
         anchors.rightMargin: 8
-    }
-
-    LibraryOverlay {
-        browser: root
-        anchors.fill: parent
-        z: 1000
     }
 
     Shortcut { sequence: "Ctrl+T"; onActivated: palette.show(true) }
@@ -446,7 +587,6 @@ Window {
     Shortcut { sequence: "Ctrl+,"; onActivated: root.go("kumo://settings", false) }
     Shortcut { sequence: "Ctrl+Tab"; onActivated: root.cycleTab(1) }
     Shortcut { sequence: "Ctrl+Shift+Tab"; onActivated: root.cycleTab(-1) }
-    Shortcut { sequence: "Escape"; enabled: root.libraryOpen; onActivated: root.libraryOpen = false }
     Shortcut { sequence: "Alt+Left"; onActivated: if (root.view) root.view.goBack() }
     Shortcut { sequence: "Alt+Right"; onActivated: if (root.view) root.view.goForward() }
     Shortcut { sequences: ["Ctrl+R", "F5"]; onActivated: if (root.view) root.view.reload() }

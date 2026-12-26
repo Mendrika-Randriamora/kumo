@@ -13,7 +13,7 @@ Rectangle {
     property real swipeAccum: 0
     property bool swipeCooldownActive: false
     width: 256
-    color: browser.side
+    color: browser.activeSidebarColor
     HoverHandler { id: hover; onHoveredChanged: bar.pointerChanged() }
 
     // Bloque les clics vers la page et gère le changement de workspace
@@ -92,7 +92,6 @@ Rectangle {
         target: bar.browser
         function onCurrentChanged() { if (tabSearch.opened) tabSearch.closeSearch() }
         function onActiveWorkspaceIdChanged() { if (tabSearch.opened) tabSearch.closeSearch() }
-        function onLibraryOpenChanged() { if (bar.browser.libraryOpen && tabSearch.opened) tabSearch.closeSearch() }
     }
     Component.onCompleted: syncAddress()
 
@@ -375,7 +374,7 @@ Rectangle {
                 background: Rectangle {
                     color: bar.browser.pop
                     radius: 8
-                    border.color: address.activeFocus ? bar.browser.hi : "transparent"
+                    border.color: "transparent"
                     border.width: 1
                 }
                 onActiveFocusChanged: {
@@ -555,7 +554,7 @@ Rectangle {
             Btn {
                 icon: "user-home-symbolic"
                 tip: "Librairie"
-                active: bar.browser.libraryOpen
+                active: false
                 onClicked: bar.libraryRequested()
             }
             Item {
@@ -693,7 +692,7 @@ Rectangle {
                     background: Rectangle {
                         color: bar.browser.bg
                         radius: 7
-                        border.color: searchInput.activeFocus ? bar.browser.accent : bar.browser.hi
+                        border.color: bar.browser.hi
                         border.width: 1
                     }
                     onTextEdited: tabSearch.refresh()

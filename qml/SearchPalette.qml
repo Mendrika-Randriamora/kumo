@@ -44,8 +44,13 @@ Popup {
         const r = results[i]
         if (!r) return
         close()
-        if (r.tab >= 0) browser.current = r.tab
-        else browser.go(r.url, forNewTab)
+        if (r.tab >= 0) {
+            browser.current = r.tab
+            if (browser.libraryActive)
+                browser.libraryActive = false
+        } else {
+            browser.go(r.url, forNewTab)
+        }
     }
 
     contentItem: Column {
