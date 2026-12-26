@@ -130,6 +130,32 @@ Rectangle {
         ToolTip.delay: 400
     }
 
+    component MediaButton: Rectangle {
+        id: mbtn
+        property string icon: ""
+        property string tip: ""
+        signal clicked()
+        implicitWidth: 28; implicitHeight: 26; radius: 8
+        color: mm.containsMouse ? bar.browser.hi : "transparent"
+
+        IconImage {
+            anchors.centerIn: parent
+            name: mbtn.icon
+            color: bar.browser.fg
+            sourceSize: Qt.size(15, 15)
+            width: 15; height: 15
+        }
+        MouseArea {
+            id: mm
+            anchors.fill: parent
+            hoverEnabled: true
+            onClicked: mbtn.clicked()
+        }
+        ToolTip.visible: mm.containsMouse && mbtn.tip !== ""
+        ToolTip.text: mbtn.tip
+        ToolTip.delay: 400
+    }
+
     component Favicon: Item {
         id: fv
         property string url: ""
@@ -571,6 +597,142 @@ Rectangle {
                         flick.contentY = Math.max(0, Math.min(maxY, flick.contentY - step))
                     }
                     wheel.accepted = true
+                }
+            }
+        }
+
+        // Barre de statut : lecture média (YouTube) et progression des téléchargements
+        ColumnLayout {
+            visible: bar.browser.mediaAvailable || bar.browser.activeDownloadInfo !== null
+            Layout.fillWidth: true
+            spacing: 6
+
+            // Contrôles du média en cours dans un onglet
+            Rectangle {
+                id: mediaCard
+                visible: bar.browser.mediaAvailable
+                Layout.fillWidth: true
+                implicitHeight: 44
+                radius: 12
+                color: bar.browser.pop
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 10
+                    anchors.rightMargin: 6
+                    spacing: 2
+
+                    Favicon {
+                        size: 22
+                        url: bar.browser.mediaSourceUrl
+                        src: bar.browser.mediaSourceIcon
+                        title: bar.browser.mediaSourceTitle
+                    }
+                    Item { implicitWidth: 4 }
+                    Item {
+                        Layout.fillWidth: true
+                        implicitHeight: 26
+                        MediaButton {
+                            anchors.centerIn: parent
+                            icon: "media-skip-backward-symbolic"
+                            tip: "Précédent"
+                            onClicked: bar.browser.mediaAction("prev")
+                        }
+                    }
+                    Item {
+                        Layout.fillWidth: true
+                        implicitHeight: 26
+                        MediaButton {
+                            anchors.centerIn: parent
+                            icon: bar.browser.mediaPlaying ? "media-playback-pause-symbolic" : "media-playback-start-symbolic"
+                            tip: bar.browser.mediaPlaying ? "Pause" : "Lecture"
+                            onClicked: bar.browser.mediaAction("toggle")
+                        }
+                    }
+                    Item {
+                        Layout.fillWidth: true
+                        implicitHeight: 26
+                        MediaButton {
+                            anchors.centerIn: parent
+                            icon: "media-skip-forward-symbolic"
+                            tip: "Suivant"
+                            onClicked: bar.browser.mediaAction("next")
+                        }
+                    }
+                    Item {
+                        Layout.fillWidth: true
+                        implicitHeight: 26
+                        MediaButton {
+                            anchors.centerIn: parent
+                            icon: bar.browser.mediaMuted ? "audio-volume-muted-symbolic" : "audio-volume-high-symbolic"
+                            tip: bar.browser.mediaMuted ? "Rétablir le son" : "Couper le son"
+                            onClicked: bar.browser.mediaAction("mute")
+                        }
+                    }
+                }
+            }
+
+            // Progression du téléchargement en cours
+            Rectangle {
+                id: downloadCard
+                readonly property var info: bar.browser.activeDownloadInfo
+                readonly property real ratio: {
+                    if (!info) return 0
+                    const total = Number(info.total)
+                    if (total > 0)
+                        return Math.max(0, Math.min(1, Number(info.received) / total))
+                    return 0
+                }
+                visible: info !== null
+                Layout.fillWidth: true
+                implicitHeight: 42
+                radius: 12
+                color: bar.browser.pop
+                clip: true
+
+                RowLayout {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.bottom: progressTrack.top
+                    anchors.leftMargin: 10
+                    anchors.rightMargin: 10
+                    spacing: 8
+
+                    IconImage {
+                        name: "folder-download-symbolic"
+                        color: bar.browser.fg
+                        sourceSize: Qt.size(16, 16)
+                        width: 16; height: 16
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: downloadCard.info ? downloadCard.info.name : ""
+                        color: bar.browser.fg
+                        font.pixelSize: 12
+                        elide: Text.ElideMiddle
+                    }
+                    Text {
+                        text: downloadCard.info && Number(downloadCard.info.total) > 0
+                            ? Math.round(downloadCard.ratio * 100) + " %" : "…"
+                        color: bar.browser.dim
+                        font.pixelSize: 11
+                    }
+                }
+
+                Rectangle {
+                    id: progressTrack
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    height: 4
+                    color: bar.browser.hi
+                    Rectangle {
+                        height: parent.height
+                        visible: downloadCard.info && Number(downloadCard.info.total) > 0
+                        width: visible ? parent.width * downloadCard.ratio : 0
+                        color: bar.browser.accent
+                    }
                 }
             }
         }

@@ -71,6 +71,18 @@ Window {
     property var pageMenuTab: null
     property var pendingDownload: null
     property int downloadSeq: 0
+    property var activeDownloadInfo: null
+    // Média en cours (barre de contrôle de la barre latérale)
+    property string mediaTabId: ""
+    property bool mediaAvailable: false
+    property bool mediaPlaying: false
+    property bool mediaMuted: false
+    property bool mediaCanNext: false
+    property bool mediaCanPrev: false
+    property string mediaTitle: ""
+    property string mediaSourceUrl: ""
+    property string mediaSourceIcon: ""
+    property string mediaSourceTitle: ""
     property var externalWindows: []
     property var devToolsWindows: []
     property var privateProfile: null
@@ -464,6 +476,7 @@ Window {
         if (!force && kind !== "normal") return
         const closingItem = views.itemAt(i)
         if (closingItem) closeDevToolsForTab(closingItem)
+        const wasMediaTab = closing.id === root.mediaTabId
         const wsId = closing.workspaceId || activeWorkspaceId
         const wasCurrent = i === current
         tabModel.remove(i)
@@ -483,6 +496,10 @@ Window {
                 palette.show(true)
             }
             current = target
+        }
+        if (wasMediaTab) {
+            root.clearMediaState()
+            mediaCommandTimer.restart()
         }
         updateTabCounts()
         sync()
@@ -564,7 +581,13 @@ Window {
                     root.updateHistoryTitle(url.toString(), title)
                 }
                 onIconChanged: tabModel.setProperty(index, "icon", icon)
-                onAudibleChanged: tabModel.setProperty(index, "audible", audible)
+                onAudibleChanged: {
+                    tabModel.setProperty(index, "audible", audible)
+                    if (audible) {
+                        root.mediaTabId = tabModel.get(index).id
+                        mediaCommandTimer.restart()
+                    }
+                }
                 onNewWindowRequested: request => {
                     root.newTab("")
                     const v = views.itemAt(root.current)
@@ -886,6 +909,133 @@ Window {
         })
     }
 
+    function isMediaPageUrl(url) {
+        return /^(?:https?:\/\/(?:(?:www|m|music)\.)?youtube\.com\/(?:watch|shorts|live|embed)|https?:\/\/youtu\.be\/)/i.test(String(url || ""))
+    }
+    function mediaStateScript() {
+        return "(function(){"
+            + "var vs=Array.prototype.slice.call(document.querySelectorAll('video,audio'));"
+            + "function pick(){var i;for(i=0;i<vs.length;i++){if(!vs[i].paused&&!vs[i].ended)return vs[i];}for(i=0;i<vs.length;i++){if(vs[i].currentTime>0)return vs[i];}return vs.length?vs[0]:null;}"
+            + "var v=pick();if(!v)return JSON.stringify({has:false});"
+            + "function on(b){return !!b&&!b.disabled&&b.getAttribute('aria-disabled')!=='true';}"
+            + "var n=document.querySelector('.ytp-next-button');"
+            + "var p=document.querySelector('.ytp-prev-button');"
+            + "var t='';"
+            + "var m=document.querySelector('meta[name=\"title\"]');"
+            + "if(m)t=m.getAttribute('content')||'';"
+            + "if(!t){var h=document.querySelector('h1.ytd-watch-metadata yt-formatted-string, h1.title yt-formatted-string');if(h)t=(h.textContent||'').trim();}"
+            + "if(!t)t=document.title||'';"
+            + "return JSON.stringify({has:true,paused:!!v.paused,ended:!!v.ended,muted:!!v.muted||Number(v.volume)===0,title:t,canNext:on(n),canPrev:on(p)});"
+            + "})()"
+    }
+    function mediaCommandScript(action) {
+        const find = "function pick(){var i;for(i=0;i<vs.length;i++){if(!vs[i].paused&&!vs[i].ended)return vs[i];}for(i=0;i<vs.length;i++){if(vs[i].currentTime>0)return vs[i];}return vs.length?vs[0]:null;}"
+        if (action === "toggle") {
+            return "(function(){"
+                + "var vs=Array.prototype.slice.call(document.querySelectorAll('video,audio'));"
+                + find
+                + "var v=pick();if(!v)return 'none';"
+                + "if(v.paused||v.ended){if(v.ended){try{v.currentTime=0}catch(e){}}try{var p=v.play();if(p&&p.catch)p.catch(function(){});}catch(e){return 'error';}}else{v.pause();}"
+                + "return 'ok';"
+                + "})()"
+        }
+        if (action === "next") {
+            return "(function(){var b=document.querySelector('.ytp-next-button');if(!b)return 'none';b.click();return 'ok';})()"
+        }
+        if (action === "prev") {
+            return "(function(){"
+                + "var b=document.querySelector('.ytp-prev-button');"
+                + "if(b&&!b.disabled&&b.getAttribute('aria-disabled')!=='true'){b.click();return 'ok';}"
+                + "var vs=Array.prototype.slice.call(document.querySelectorAll('video,audio'));"
+                + find
+                + "var v=pick();if(v&&v.currentTime>2){v.currentTime=0;return 'restart';}"
+                + "return 'none';"
+                + "})()"
+        }
+        if (action === "mute") {
+            return "(function(){"
+                + "var b=document.querySelector('.ytp-mute-button');"
+                + "if(b){b.click();return 'ok';}"
+                + "var vs=Array.prototype.slice.call(document.querySelectorAll('video,audio'));"
+                + find
+                + "var v=pick();if(!v)return 'none';v.muted=!v.muted;return 'ok';"
+                + "})()"
+        }
+        return "(function(){return 'none';})()"
+    }
+    function mediaCandidateTabId() {
+        for (let i = 0; i < tabModel.count; i++) {
+            const t = tabModel.get(i)
+            if (t.audible === true) return String(t.id)
+        }
+        if (current >= 0 && current < tabModel.count) {
+            const ct = tabModel.get(current)
+            if (ct && root.isMediaPageUrl(ct.url || ct.startUrl || ""))
+                return String(ct.id)
+        }
+        return ""
+    }
+    function clearMediaState() {
+        mediaAvailable = false
+        mediaPlaying = false
+        mediaMuted = false
+        mediaCanNext = false
+        mediaCanPrev = false
+        mediaTitle = ""
+        mediaSourceUrl = ""
+        mediaSourceIcon = ""
+        mediaSourceTitle = ""
+        mediaTabId = ""
+    }
+    function refreshMediaState() {
+        let id = mediaTabId
+        if (id === "") {
+            id = mediaCandidateTabId()
+            if (id === "") {
+                if (mediaAvailable || mediaTabId !== "" || mediaSourceUrl !== "")
+                    clearMediaState()
+                return
+            }
+            mediaTabId = id
+        }
+        const index = tabIndexById(id)
+        if (index < 0) {
+            if (id === mediaTabId) clearMediaState()
+            return
+        }
+        const tabView = views.itemAt(index)
+        if (!tabView || tabView.showingInternal) {
+            if (id === mediaTabId) clearMediaState()
+            return
+        }
+        const entry = tabModel.get(index)
+        mediaSourceUrl = entry.url || entry.startUrl || ""
+        mediaSourceIcon = entry.icon || ""
+        mediaSourceTitle = entry.title || ""
+        tabView.runJavaScript(mediaStateScript(), function(result) {
+            if (id !== mediaTabId) return
+            let st = null
+            try { st = JSON.parse(String(result || "")) } catch (e) { st = null }
+            if (!st || !st.has) {
+                root.clearMediaState()
+                return
+            }
+            mediaAvailable = true
+            mediaPlaying = !st.paused && !st.ended
+            mediaMuted = !!st.muted
+            mediaTitle = String(st.title || "")
+            mediaCanNext = !!st.canNext
+            mediaCanPrev = !!st.canPrev
+        })
+    }
+    function mediaAction(action) {
+        const index = tabIndexById(mediaTabId)
+        const tabView = index >= 0 ? views.itemAt(index) : null
+        if (!tabView || tabView.showingInternal) return
+        tabView.runJavaScript(mediaCommandScript(action))
+        mediaCommandTimer.restart()
+    }
+
     function createExternalWindow(url, isPrivate) {
         const comp = Qt.createComponent("ExternalWindow.qml")
         if (!comp || comp.status === Component.Error) {
@@ -1101,6 +1251,21 @@ Window {
         else if (kind === "media")
             tab.triggerWebAction(WebEngineView.DownloadMediaToDisk)
     }
+    function refreshActiveDownload() {
+        let info = null
+        for (let i = 0; i < downloadModel.count; i++) {
+            const d = downloadModel.get(i)
+            if (d.finished || d.failed) continue
+            info = {
+                key: d.key,
+                name: String(d.name || "Téléchargement"),
+                received: Number(d.received || 0),
+                total: Number(d.total || 0)
+            }
+            break
+        }
+        activeDownloadInfo = info
+    }
     function trackDownload(download, fallbackName) {
         if (!download) return
         const key = "dl_" + (++root.downloadSeq)
@@ -1126,6 +1291,7 @@ Window {
                 downloadModel.setProperty(i, "failed", Number(download.state) >= 3)
                 break
             }
+            root.refreshActiveDownload()
         }
         download.receivedBytesChanged.connect(refreshEntry)
         download.totalBytesChanged.connect(refreshEntry)
@@ -1242,6 +1408,19 @@ Window {
         id: pendingDownloadTimer
         interval: 3000
         onTriggered: root.pendingDownload = null
+    }
+    Timer {
+        id: mediaRefreshTimer
+        interval: 800
+        repeat: true
+        running: true
+        onTriggered: root.refreshMediaState()
+    }
+    Timer {
+        id: mediaCommandTimer
+        interval: 220
+        repeat: false
+        onTriggered: root.refreshMediaState()
     }
 
     Connections {
