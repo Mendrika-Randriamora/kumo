@@ -2,12 +2,14 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.impl
 import QtQuick.Layouts
+import "settings"
 
 // Librairie (kumo://library) : vue plein écran hors workspace.
-// Rail de navigation à gauche, colonnes de workspaces à droite.
+// Rail de navigation vertical à gauche, pages intégrées à droite.
 Item {
     id: view
     property var browser: null
+    property string activePage: "spaces"
 
     readonly property color fg: view.browser ? view.browser.fg : "#ffffff"
     readonly property color dim: view.browser ? view.browser.dim : "#a5a5aa"
@@ -18,6 +20,34 @@ Item {
 
     property int dragWorkspaceFrom: -1
     property int dragWorkspaceTo: -1
+
+    function showPage(page) {
+        activePage = page
+        if (page === "spaces")
+            cardsFlick.contentX = 0
+    }
+    function showSpaces() {
+        showPage("spaces")
+    }
+    function showHistory() {
+        showPage("history")
+    }
+    function showDownloads() {
+        showPage("downloads")
+    }
+    function showSettings() {
+        showPage("settings")
+    }
+    function displayUrl(u) {
+        const m = /^[a-z][a-z0-9+.-]*:\/\/([^\/?#:]+)/i.exec(u || "")
+        const host = m ? m[1].replace(/^www\./i, "") : ""
+        return host !== "" ? host : String(u || "")
+    }
+    function openHistoryUrl(url) {
+        if (!view.browser || !url) return
+        view.browser.libraryActive = false
+        view.browser.newTab(url)
+    }
 
     function beginWorkspaceDrag(from) {
         dragWorkspaceFrom = from
@@ -56,13 +86,13 @@ Item {
         color: view.side
     }
 
-    // ── Rail de menu à gauche (remplace la barre latérale des onglets) ──
+    // ── Rail de menu vertical à gauche ──
     Rectangle {
         id: rail
         anchors.left: parent.left
         anchors.top: parent.top
         anchors.bottom: parent.bottom
-        width: 112
+        width: 128
         color: view.side
 
         // Zone de déplacement de la fenêtre sans bordure.
@@ -74,28 +104,36 @@ Item {
             DragHandler { target: null; onActiveChanged: if (active && view.browser) view.browser.startSystemMove() }
         }
 
-        Column {
+        ColumnLayout {
             id: railMenu
+            anchors.left: parent.left
+            anchors.right: parent.right
             anchors.top: parent.top
-            anchors.topMargin: 58
-            anchors.horizontalCenter: parent.horizontalCenter
-            spacing: 10
+            anchors.topMargin: 54
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 64
+            spacing: 0
 
-            RailItem {
-                icon: "view-grid-symbolic"
-                label: "Espaces"
-                active: true
-                onClicked: cardsFlick.contentX = 0
-            }
-            RailItem {
-                icon: "system-search-symbolic"
-                label: "Rechercher"
-                onClicked: if (view.browser) view.browser.openSearchPalette(true)
-            }
-            RailItem {
-                icon: "emblem-system-symbolic"
-                label: "Paramètres"
-                onClicked: if (view.browser) view.browser.go("kumo://settings", false)
+            Repeater {
+                model: [
+                    { page: "spaces", icon: "view-grid-symbolic", label: "Espaces" },
+                    { page: "history", icon: "document-open-recent-symbolic", label: "Historique" },
+                    { page: "downloads", icon: "folder-download-symbolic", label: "Téléchargements" },
+                    { page: "settings", icon: "emblem-system-symbolic", label: "Paramètres" }
+                ]
+                Item {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+
+                    RailItem {
+                        anchors.centerIn: parent
+                        icon: modelData.icon
+                        label: modelData.label
+                        active: view.activePage === modelData.page
+                        onClicked: view.showPage(modelData.page)
+                    }
+                }
             }
         }
 
@@ -121,6 +159,7 @@ Item {
     // ── Colonnes des workspaces (style Spaces) ──
     Flickable {
         id: cardsFlick
+        visible: view.activePage === "spaces"
         anchors.left: rail.right
         anchors.right: parent.right
         anchors.top: parent.top
@@ -149,6 +188,34 @@ Item {
         }
     }
 
+    // ── Historique intégré à la Librairie ──
+    HistoryPage {
+        anchors.left: rail.right
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        visible: view.activePage === "history"
+    }
+
+    // ── Téléchargements intégrés à la Librairie ──
+    DownloadsPage {
+        anchors.left: rail.right
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        visible: view.activePage === "downloads"
+    }
+
+    // ── Paramètres intégrés à la Librairie ──
+    SettingsPage {
+        anchors.left: rail.right
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        visible: view.activePage === "settings"
+        browser: view.browser
+    }
+
     // ── Composants ──
 
     component RailItem: Rectangle {
@@ -157,7 +224,7 @@ Item {
         property string label: ""
         property bool active: false
         signal clicked()
-        width: 92
+        width: Math.max(92, labelText.implicitWidth + 20)
         height: 72
         radius: 12
         color: active
@@ -175,6 +242,7 @@ Item {
                 width: 28; height: 28
             }
             Text {
+                id: labelText
                 Layout.alignment: Qt.AlignHCenter
                 text: item.label
                 color: view.fg
@@ -218,6 +286,209 @@ Item {
         ToolTip.delay: 400
     }
 
+    component HistoryPage: Item {
+        id: hp
+        readonly property var history: view.browser ? view.browser.history : null
+        readonly property int count: hp.history ? hp.history.count : 0
+
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.leftMargin: 32
+            anchors.rightMargin: 32
+            anchors.topMargin: 22
+            anchors.bottomMargin: 26
+            spacing: 16
+
+            Text {
+                text: "Historique"
+                color: view.fg
+                font.pixelSize: 24
+                font.bold: true
+            }
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: 1
+                color: view.hi
+            }
+            Item {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+
+                ListView {
+                    id: historyList
+                    anchors.fill: parent
+                    visible: hp.count > 0
+                    clip: true
+                    spacing: 4
+                    model: hp.history
+                    boundsBehavior: Flickable.StopAtBounds
+                    ScrollBar.vertical: OverlayScrollBar { policy: ScrollBar.AsNeeded }
+
+                    delegate: Rectangle {
+                        id: histRow
+                        required property string title
+                        required property string url
+                        width: ListView.view.width
+                        implicitHeight: 48
+                        radius: 8
+                        color: histMouse.containsMouse ? view.pop : "transparent"
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 8
+                            anchors.rightMargin: 12
+                            spacing: 10
+
+                            WorkspaceIcon {
+                                size: 18
+                                url: histRow.url
+                                title: histRow.title
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                text: histRow.title !== "" ? histRow.title : histRow.url
+                                color: view.fg
+                                font.pixelSize: 13
+                                elide: Text.ElideRight
+                            }
+                            Text {
+                                Layout.preferredWidth: Math.min(360, Math.round(historyList.width * 0.4))
+                                text: view.displayUrl(histRow.url)
+                                color: view.dim
+                                font.pixelSize: 12
+                                elide: Text.ElideRight
+                                horizontalAlignment: Text.AlignRight
+                            }
+                        }
+                        MouseArea {
+                            id: histMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: view.openHistoryUrl(histRow.url)
+                        }
+                    }
+                }
+                Text {
+                    anchors.centerIn: parent
+                    visible: hp.count === 0
+                    text: "Aucun historique"
+                    color: view.dim
+                    font.pixelSize: 13
+                }
+            }
+        }
+    }
+
+    component DownloadsPage: Item {
+        id: dp
+        readonly property var downloads: view.browser ? view.browser.downloads : null
+        readonly property int count: dp.downloads ? dp.downloads.count : 0
+
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.leftMargin: 32
+            anchors.rightMargin: 32
+            anchors.topMargin: 22
+            anchors.bottomMargin: 26
+            spacing: 16
+
+            Text {
+                text: "Téléchargements"
+                color: view.fg
+                font.pixelSize: 24
+                font.bold: true
+            }
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: 1
+                color: view.hi
+            }
+            Item {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+
+                ListView {
+                    id: downloadsList
+                    anchors.fill: parent
+                    visible: dp.count > 0
+                    clip: true
+                    spacing: 4
+                    model: dp.downloads
+                    boundsBehavior: Flickable.StopAtBounds
+                    ScrollBar.vertical: OverlayScrollBar { policy: ScrollBar.AsNeeded }
+
+                    delegate: Rectangle {
+                        id: dlRow
+                        required property string key
+                        required property string name
+                        required property string url
+                        required property string directory
+                        required property real received
+                        required property real total
+                        required property bool finished
+                        required property bool failed
+                        readonly property string statusText: {
+                            if (dlRow.failed) return "Échoué"
+                            if (dlRow.finished) return "Terminé"
+                            if (Number(dlRow.total) > 0)
+                                return Math.min(100, Math.round(Number(dlRow.received) * 100 / Number(dlRow.total))) + " %"
+                            return "En cours…"
+                        }
+                        width: ListView.view.width
+                        implicitHeight: 54
+                        radius: 8
+                        color: "transparent"
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 8
+                            anchors.rightMargin: 12
+                            spacing: 10
+
+                            IconImage {
+                                name: "folder-download-symbolic"
+                                color: view.fg
+                                sourceSize: Qt.size(20, 20)
+                                width: 20; height: 20
+                            }
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 2
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: dlRow.name !== "" ? dlRow.name : dlRow.url
+                                    color: view.fg
+                                    font.pixelSize: 13
+                                    elide: Text.ElideRight
+                                }
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: dlRow.directory !== "" ? dlRow.directory : view.displayUrl(dlRow.url)
+                                    color: view.dim
+                                    font.pixelSize: 11
+                                    elide: Text.ElideMiddle
+                                }
+                            }
+                            Text {
+                                text: dlRow.statusText
+                                color: dlRow.failed ? "#e01b24" : view.dim
+                                font.pixelSize: 12
+                            }
+                        }
+                    }
+                }
+                Text {
+                    anchors.centerIn: parent
+                    visible: dp.count === 0
+                    text: "Aucun téléchargement"
+                    color: view.dim
+                    font.pixelSize: 13
+                }
+            }
+        }
+    }
+
     component MenuButton: Rectangle {
         id: menuBtn
         property string label: ""
@@ -258,6 +529,7 @@ Item {
         property string url: ""
         property string title: ""
         property int size: 18
+        property bool audible: false
         implicitWidth: size
         implicitHeight: size
         readonly property string host: {
@@ -297,6 +569,28 @@ Item {
             smooth: true
             asynchronous: true
         }
+
+        // Badge sonore : petit haut-parleur en haut à droite de l’icône.
+        Rectangle {
+            visible: ico.audible
+            z: 2
+            width: Math.max(11, Math.round(ico.size * 0.62))
+            height: width
+            radius: width / 2
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.rightMargin: -Math.round(width * 0.3)
+            anchors.topMargin: -Math.round(height * 0.3)
+            color: view.side
+            IconImage {
+                anchors.centerIn: parent
+                name: "audio-volume-high-symbolic"
+                color: view.fg
+                sourceSize: Qt.size(Math.round(parent.width * 0.66),
+                                    Math.round(parent.height * 0.66))
+                width: sourceSize.width; height: sourceSize.height
+            }
+        }
     }
 
     // Tuile compacte pour un onglet Essentials (icône seule), comme dans la sidebar.
@@ -308,6 +602,7 @@ Item {
         required property string title
         required property string url
         required property string icon
+        required property bool audible
         property string cardWsId: ""
         readonly property string tabKind: kind || "normal"
         visible: tile.tabKind === "essential" && tile.workspaceId === tile.cardWsId
@@ -321,6 +616,7 @@ Item {
             size: 22
             url: tile.url
             title: tile.title
+            audible: tile.audible
         }
         MouseArea {
             id: tileMouse
@@ -346,6 +642,7 @@ Item {
         required property string title
         required property string url
         required property string icon
+        required property bool audible
         property string cardWsId: ""
         property string wantedKind: "normal"
         readonly property string tabKind: kind || "normal"
@@ -367,6 +664,7 @@ Item {
                 size: 18
                 url: entry.url
                 title: entry.title
+                audible: entry.audible
             }
             Text {
                 Layout.fillWidth: true

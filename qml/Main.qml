@@ -70,6 +70,7 @@ Window {
     property var pageMenuData: ({})
     property var pageMenuTab: null
     property var pendingDownload: null
+    property int downloadSeq: 0
     property var externalWindows: []
     property var devToolsWindows: []
     property var privateProfile: null
@@ -116,6 +117,7 @@ Window {
             startUrl: u,
             title: title || "Nouvel onglet",
             icon: "",
+            audible: false,
             url: u,
             kind: k,
             pinnedUrl: k === "normal" ? "" : u,
@@ -208,8 +210,14 @@ Window {
             libraryReturnTabId = current >= 0 && current < tabModel.count
                 ? String(tabModel.get(current).id) : ""
             hovered = false
+            libraryView.showSpaces()
         }
         libraryActive = true
+    }
+    /// Ouvre les paramètres dans la Librairie sans quitter cette vue.
+    function openSettings() {
+        openLibrary()
+        libraryView.showSettings()
     }
     /// Revient au workspace actif avant l'ouverture de la Librairie.
     function returnToWorkspace() {
@@ -501,7 +509,9 @@ Window {
     ListModel { id: tabModel }
     ListModel { id: workspaceModel }
     ListModel { id: historyModel }
+    ListModel { id: downloadModel }
     readonly property alias history: historyModel
+    readonly property alias downloads: downloadModel
     property var webProfile: null
     WebEngineProfilePrototype { id: webProfilePrototype; storageName: "kumo" }
     WebEngineProfilePrototype { id: privateProfilePrototype }
@@ -554,6 +564,7 @@ Window {
                     root.updateHistoryTitle(url.toString(), title)
                 }
                 onIconChanged: tabModel.setProperty(index, "icon", icon)
+                onAudibleChanged: tabModel.setProperty(index, "audible", audible)
                 onNewWindowRequested: request => {
                     root.newTab("")
                     const v = views.itemAt(root.current)
@@ -631,7 +642,7 @@ Window {
     Shortcut { sequence: "Ctrl+L"; onActivated: palette.show(false) }
     Shortcut { sequence: "Ctrl+W"; onActivated: root.closeTab(root.current) }
     Shortcut { sequence: "Ctrl+S"; onActivated: root.pinned = !root.pinned }
-    Shortcut { sequence: "Ctrl+,"; onActivated: root.go("kumo://settings", false) }
+    Shortcut { sequence: "Ctrl+,"; onActivated: root.openSettings() }
     Shortcut { sequence: "Ctrl+Tab"; onActivated: root.cycleTab(1) }
     Shortcut { sequence: "Ctrl+Shift+Tab"; onActivated: root.cycleTab(-1) }
     Shortcut { sequence: "Alt+Left"; onActivated: if (root.view) root.view.goBack() }
@@ -1090,6 +1101,40 @@ Window {
         else if (kind === "media")
             tab.triggerWebAction(WebEngineView.DownloadMediaToDisk)
     }
+    function trackDownload(download, fallbackName) {
+        if (!download) return
+        const key = "dl_" + (++root.downloadSeq)
+        downloadModel.insert(0, {
+            key: key,
+            name: String(download.downloadFileName || fallbackName || download.suggestedFileName || "Téléchargement"),
+            url: download.url ? download.url.toString() : "",
+            directory: String(download.downloadDirectory || ""),
+            received: Number(download.receivedBytes || 0),
+            total: Number(download.totalBytes || 0),
+            finished: download.isFinished === true,
+            failed: Number(download.state) >= 3
+        })
+        function refreshEntry() {
+            for (let i = 0; i < downloadModel.count; i++) {
+                if (downloadModel.get(i).key !== key) continue
+                downloadModel.setProperty(i, "name",
+                    String(download.downloadFileName || fallbackName || download.suggestedFileName || "Téléchargement"))
+                downloadModel.setProperty(i, "directory", String(download.downloadDirectory || ""))
+                downloadModel.setProperty(i, "received", Number(download.receivedBytes || 0))
+                downloadModel.setProperty(i, "total", Number(download.totalBytes || 0))
+                downloadModel.setProperty(i, "finished", download.isFinished === true)
+                downloadModel.setProperty(i, "failed", Number(download.state) >= 3)
+                break
+            }
+        }
+        download.receivedBytesChanged.connect(refreshEntry)
+        download.totalBytesChanged.connect(refreshEntry)
+        download.downloadFileNameChanged.connect(refreshEntry)
+        download.downloadDirectoryChanged.connect(refreshEntry)
+        download.stateChanged.connect(refreshEntry)
+        download.isFinishedChanged.connect(refreshEntry)
+        refreshEntry()
+    }
     function handleDownloadRequested(download) {
         if (!download) return
         pendingDownloadTimer.stop()
@@ -1110,6 +1155,7 @@ Window {
             console.log("[Download] impossible d’accepter le téléchargement :", e)
         }
         const name = download.downloadFileName || download.suggestedFileName || ""
+        root.trackDownload(download, name)
         notify(name !== "" ? "Téléchargement démarré : " + name : "Téléchargement démarré.")
     }
 

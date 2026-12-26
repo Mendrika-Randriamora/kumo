@@ -137,6 +137,7 @@ Rectangle {
         property string title: ""
         property color fallbackColor: "#888888"
         property int size: 20
+        property bool audible: false
         implicitWidth: size; implicitHeight: size
         readonly property string host: bar.hostOf(url)
         readonly property string primary: src !== "" ? src : bar.faviconUrl(url)
@@ -167,6 +168,28 @@ Rectangle {
             onStatusChanged: {
                 if (status === Image.Error && !fv.triedSecondary && fv.secondary !== "" && fv.primary !== fv.secondary)
                     fv.triedSecondary = true
+            }
+        }
+
+        // Badge sonore : petit haut-parleur en haut à droite de l’icône.
+        Rectangle {
+            visible: fv.audible
+            z: 2
+            width: Math.max(11, Math.round(fv.size * 0.62))
+            height: width
+            radius: width / 2
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.rightMargin: -Math.round(width * 0.3)
+            anchors.topMargin: -Math.round(height * 0.3)
+            color: bar.browser.activeSidebarColor
+            IconImage {
+                anchors.centerIn: parent
+                name: "audio-volume-high-symbolic"
+                color: bar.browser.fg
+                sourceSize: Qt.size(Math.round(parent.width * 0.66),
+                                    Math.round(parent.height * 0.66))
+                width: sourceSize.width; height: sourceSize.height
             }
         }
     }
@@ -220,6 +243,7 @@ Rectangle {
         required property int index
         required property string title
         required property string icon
+        required property bool audible
         required property string url
         required property string kind
         required property string workspaceId
@@ -256,6 +280,7 @@ Rectangle {
                 url: row.url
                 src: row.icon
                 title: row.title
+                audible: row.audible
                 fallbackColor: bar.browser.dim
             }
             Text {
@@ -281,6 +306,7 @@ Rectangle {
         required property string title
         required property string url
         required property string icon
+        required property bool audible
         required property string workspaceId
         visible: (kind || "normal") === "essential" && workspaceId === bar.browser.activeWorkspaceId
         implicitWidth: 74
@@ -294,6 +320,7 @@ Rectangle {
             url: tile.url
             src: tile.icon
             title: tile.title
+            audible: tile.audible
             fallbackColor: bar.browser.dim
         }
         MouseArea {
@@ -636,6 +663,7 @@ Rectangle {
                         title: t.title || t.url || "Nouvel onglet",
                         url: t.url || t.startUrl || "",
                         icon: t.icon || "",
+                        audible: !!t.audible,
                         kind: t.kind || "normal"
                     })
                 }
@@ -761,6 +789,7 @@ Rectangle {
                             url: resultRow.modelData.url
                             src: resultRow.modelData.icon
                             title: resultRow.modelData.title
+                            audible: resultRow.modelData.audible
                             fallbackColor: bar.browser.dim
                         }
                         ColumnLayout {
@@ -848,7 +877,7 @@ Rectangle {
             MenuRow {
                 label: "Paramètres"
                 shortcut: "Ctrl+,"
-                onClicked: { appMenu.close(); bar.browser.go("kumo://settings", false) }
+                onClicked: { appMenu.close(); bar.browser.openSettings() }
             }
             MenuRow {
                 label: "Quitter"

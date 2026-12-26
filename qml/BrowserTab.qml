@@ -13,6 +13,7 @@ Item {
         ? (KumoRouter.normalize(url) === "settings" ? "Paramètres — Kumo" : "Kumo")
         : (web.title !== "" ? web.title : "Nouvel onglet")
     readonly property string icon: showingInternal ? "" : web.icon.toString()
+    readonly property bool audible: !showingInternal && web.recentlyAudible
     readonly property bool canGoBack: showingInternal ? true : web.canGoBack
     readonly property bool canGoForward: showingInternal ? false : web.canGoForward
     property string pageLanguage: ""
