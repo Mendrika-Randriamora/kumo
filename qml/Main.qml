@@ -1035,6 +1035,19 @@ Window {
         tabView.runJavaScript(mediaCommandScript(action))
         mediaCommandTimer.restart()
     }
+    /// Affiche l’onglet qui joue le média en cours (quitte la Librairie si besoin).
+    function openMediaTab() {
+        const index = tabIndexById(mediaTabId)
+        if (index < 0) return
+        if (libraryActive) libraryActive = false
+        const wsIndex = workspaceIndexById(tabModel.get(index).workspaceId)
+        if (wsIndex >= 0)
+            activateWorkspace(wsIndex, mediaTabId)
+        else {
+            current = index
+            sync()
+        }
+    }
 
     function createExternalWindow(url, isPrivate) {
         const comp = Qt.createComponent("ExternalWindow.qml")

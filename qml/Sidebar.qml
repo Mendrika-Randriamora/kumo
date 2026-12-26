@@ -615,6 +615,109 @@ Rectangle {
                 implicitHeight: 44
                 radius: 12
                 color: bar.browser.pop
+                property int noteSeq: 0
+
+                function spawnNote() {
+                    if (!bar.browser.mediaPlaying || bar.browser.mediaMuted)
+                        return
+                    noteModel.append({
+                        uid: ++noteSeq,
+                        glyph: Math.random() < 0.5 ? "♪" : "♫",
+                        startX: 9 + Math.random() * 10,
+                        startY: 8 + Math.random() * 6,
+                        drift: (Math.random() - 0.5) * 18,
+                        riseBy: 36 + Math.random() * 14,
+                        fontSize: 11 + Math.round(Math.random() * 4),
+                        tilt: (Math.random() - 0.5) * 24,
+                        dur: 1500 + Math.round(Math.random() * 400)
+                    })
+                }
+                function removeNote(uid) {
+                    for (let i = 0; i < noteModel.count; i++) {
+                        if (noteModel.get(i).uid === uid) {
+                            noteModel.remove(i)
+                            break
+                        }
+                    }
+                }
+                onVisibleChanged: if (!visible) noteModel.clear()
+
+                // Petites notes qui s’élèvent depuis l’icône et s’effacent en fondu.
+                Item {
+                    id: noteLayer
+                    anchors.fill: parent
+                    z: 10
+
+                    ListModel { id: noteModel }
+                    Repeater {
+                        model: noteModel
+                        delegate: Text {
+                            id: noteText
+                            required property int uid
+                            required property string glyph
+                            required property real startX
+                            required property real startY
+                            required property real drift
+                            required property real riseBy
+                            required property int fontSize
+                            required property real tilt
+                            required property int dur
+                            x: startX
+                            y: startY
+                            text: glyph
+                            color: bar.browser.fg
+                            opacity: 0
+                            font.pixelSize: fontSize
+                            font.bold: true
+                            transform: Rotation {
+                                origin.x: noteText.width / 2
+                                origin.y: noteText.height / 2
+                                angle: noteText.tilt
+                            }
+                            ParallelAnimation {
+                                id: noteAnim
+                                NumberAnimation {
+                                    target: noteText; property: "y"
+                                    from: noteText.startY; to: noteText.startY - noteText.riseBy
+                                    duration: noteText.dur; easing.type: Easing.OutCubic
+                                }
+                                NumberAnimation {
+                                    target: noteText; property: "x"
+                                    from: noteText.startX; to: noteText.startX + noteText.drift
+                                    duration: noteText.dur; easing.type: Easing.InOutSine
+                                }
+                                SequentialAnimation {
+                                    NumberAnimation { target: noteText; property: "opacity"; from: 0; to: 0.75; duration: 180 }
+                                    PauseAnimation { duration: Math.max(200, noteText.dur - 780) }
+                                    NumberAnimation { target: noteText; property: "opacity"; to: 0; duration: 600 }
+                                }
+                                NumberAnimation {
+                                    target: noteText; property: "scale"
+                                    from: 0.8; to: 1.05
+                                    duration: noteText.dur; easing.type: Easing.OutCubic
+                                }
+                                onFinished: mediaCard.removeNote(noteText.uid)
+                            }
+                            Component.onCompleted: noteAnim.start()
+                        }
+                    }
+                }
+
+                Timer {
+                    interval: 620
+                    repeat: true
+                    triggeredOnStart: true
+                    running: mediaCard.visible && bar.browser.mediaPlaying && !bar.browser.mediaMuted
+                    onTriggered: mediaCard.spawnNote()
+                }
+
+                // Clic sur la barre : revenir sur l’onglet qui joue le média.
+                MouseArea {
+                    anchors.fill: parent
+                    acceptedButtons: Qt.LeftButton
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: bar.browser.openMediaTab()
+                }
 
                 RowLayout {
                     anchors.fill: parent
