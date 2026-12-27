@@ -5,3 +5,4 @@ ContextMenuItem 1.0 ContextMenuItem.qml
 PageContextMenu 1.0 PageContextMenu.qml
 TabContextMenu 1.0 TabContextMenu.qml
 MoveTabMenu 1.0 MoveTabMenu.qml
+FolderContextMenu 1.0 FolderContextMenu.qml

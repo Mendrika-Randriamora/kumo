@@ -57,7 +57,8 @@ Rectangle {
             profileName: "Default",
             spaceName: bar.browser.workspaceName(tab.workspaceId),
             workspaceId: tab.workspaceId,
-            pinnedUrl: tab.pinnedUrl || tab.url
+            pinnedUrl: tab.pinnedUrl || tab.url,
+            folderId: tab.folderId || ""
         }, sceneX, sceneY)
     }
     function handleSwipeDelta(dx, dy) {
@@ -265,6 +266,61 @@ Rectangle {
         }
     }
 
+    // Folder row (expanded/collapsed folder of tabs)
+    component FolderRow: Rectangle {
+        id: fr
+        property string label: ""
+        property bool expanded: false
+        property int count: 0
+        signal clicked()
+        signal menuRequested(real sceneX, real sceneY)
+        implicitHeight: 34
+        radius: 8
+        color: frMouse.containsMouse ? bar.browser.pop : "transparent"
+
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: 8
+            anchors.rightMargin: 8
+            spacing: 7
+
+            IconImage {
+                name: fr.expanded ? "folder-open-symbolic" : "folder-symbolic"
+                color: bar.browser.fg
+                sourceSize: Qt.size(16, 16)
+                width: 16; height: 16
+            }
+            Text {
+                Layout.fillWidth: true
+                text: fr.label
+                color: bar.browser.fg
+                font.pixelSize: 13
+                elide: Text.ElideRight
+            }
+            Text {
+                visible: fr.count > 0
+                text: fr.count
+                color: bar.browser.dim
+                font.pixelSize: 11
+            }
+        }
+        MouseArea {
+            id: frMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onPressed: (mouse) => {
+                if (mouse.button === Qt.RightButton) {
+                    const p = frMouse.mapToItem(null, mouse.x, mouse.y)
+                    fr.menuRequested(p.x, p.y)
+                    mouse.accepted = true
+                } else if (mouse.button === Qt.LeftButton) {
+                    fr.clicked()
+                }
+            }
+        }
+    }
+
     // Reusable tab row (pinned tabs and standard tabs)
     component TabRow: Rectangle {
         id: row
@@ -275,6 +331,7 @@ Rectangle {
         required property string url
         required property string kind
         required property string workspaceId
+        required property string folderId
         readonly property string tabKind: kind || "normal"
         implicitHeight: 34
         radius: 8
@@ -501,6 +558,53 @@ Rectangle {
             }
         }
 
+        // Folders of the active workspace (between Essentials and Pinned tabs)
+        ColumnLayout {
+            visible: bar.browser.tabRevision >= 0
+                && bar.browser.folderCountForWorkspace(bar.browser.activeWorkspaceId) > 0
+            Layout.fillWidth: true
+            spacing: 4
+            Repeater {
+                model: bar.browser.tabFolders
+                ColumnLayout {
+                    id: folderBlock
+                    required property string folderId
+                    required property string name
+                    required property string workspaceId
+                    required property bool expanded
+                    visible: folderBlock.workspaceId === bar.browser.activeWorkspaceId
+                    Layout.fillWidth: true
+                    spacing: 2
+
+                    FolderRow {
+                        Layout.fillWidth: true
+                        label: folderBlock.name
+                        expanded: folderBlock.expanded
+                        count: bar.browser.tabRevision >= 0
+                            ? bar.browser.folderTabCount(folderBlock.folderId) : 0
+                        onClicked: bar.browser.toggleFolder(folderBlock.folderId)
+                        onMenuRequested: (sceneX, sceneY) =>
+                            bar.browser.openFolderContextMenu(folderBlock.folderId, sceneX, sceneY)
+                    }
+
+                    ColumnLayout {
+                        visible: folderBlock.expanded
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 14
+                        spacing: 2
+                        Repeater {
+                            model: bar.browser.tabs
+                            TabRow {
+                                Layout.fillWidth: true
+                                visible: folderId === folderBlock.folderId
+                                    && workspaceId === bar.browser.activeWorkspaceId
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // Pinned tabs of the active workspace
         ColumnLayout {
             visible: bar.browser.pinnedTabCount > 0
@@ -558,7 +662,8 @@ Rectangle {
                         model: bar.browser.tabs
                         TabRow {
                             Layout.fillWidth: true
-                            visible: tabKind === "normal" && workspaceId === bar.browser.activeWorkspaceId
+                            visible: tabKind === "normal" && folderId === ""
+                                && workspaceId === bar.browser.activeWorkspaceId
                         }
                     }
                 }
@@ -805,10 +910,21 @@ Rectangle {
                         elide: Text.ElideMiddle
                     }
                     Text {
-                        text: downloadCard.info && Number(downloadCard.info.total) > 0
-                            ? Math.round(downloadCard.ratio * 100) + " %" : "…"
+                        text: downloadCard.info && downloadCard.info.paused
+                            ? "Paused"
+                            : (downloadCard.info && Number(downloadCard.info.total) > 0
+                                ? Math.round(downloadCard.ratio * 100) + " %" : "…")
                         color: bar.browser.dim
                         font.pixelSize: 11
+                    }
+                    Btn {
+                        implicitWidth: 24; implicitHeight: 24
+                        icon: "window-close-symbolic"
+                        tip: "Remove download"
+                        onClicked: {
+                            const info = downloadCard.info
+                            if (info) bar.browser.removeDownload(info.key)
+                        }
                     }
                 }
 
@@ -1125,7 +1241,10 @@ Rectangle {
             MenuRow {
                 width: parent.width
                 label: "New folder"
-                enabled: false
+                onClicked: {
+                    plusMenu.close()
+                    bar.browser.openNewFolderDialog(bar.browser.activeWorkspaceId, "")
+                }
             }
         }
         onClosed: plusOpenTimer.stop()

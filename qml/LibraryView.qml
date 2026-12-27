@@ -428,9 +428,11 @@ Item {
                         required property real total
                         required property bool finished
                         required property bool failed
+                        required property bool paused
                         readonly property string statusText: {
                             if (dlRow.failed) return "Failed"
                             if (dlRow.finished) return "Done"
+                            if (dlRow.paused) return "Paused"
                             if (Number(dlRow.total) > 0)
                                 return Math.min(100, Math.round(Number(dlRow.received) * 100 / Number(dlRow.total))) + " %"
                             return "In progress…"
@@ -475,6 +477,76 @@ Item {
                                 color: dlRow.failed ? "#e01b24" : view.dim
                                 font.pixelSize: 12
                             }
+                            Rectangle {
+                                Layout.preferredWidth: 28
+                                Layout.preferredHeight: 28
+                                radius: 6
+                                color: dlMenuMouse.containsMouse || dlMenu.opened
+                                    ? Qt.rgba(view.fg.r, view.fg.g, view.fg.b, 0.12)
+                                    : "transparent"
+                                IconImage {
+                                    anchors.centerIn: parent
+                                    name: "view-more-symbolic"
+                                    color: view.fg
+                                    sourceSize: Qt.size(16, 16)
+                                    width: 16; height: 16
+                                }
+                                MouseArea {
+                                    id: dlMenuMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: dlMenu.opened ? dlMenu.close() : dlMenu.open()
+                                }
+                            }
+                        }
+
+                        Popup {
+                            id: dlMenu
+                            parent: dlRow
+                            width: 190; padding: 6
+                            x: Math.max(4, dlRow.width - width - 8)
+                            y: dlRow.height + 4
+                            modal: false
+                            closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+                            background: Rectangle {
+                                color: view.pop
+                                border.color: view.hi
+                                radius: 10
+                            }
+                            contentItem: Column {
+                                width: 178
+                                spacing: 2
+                                MenuButton {
+                                    width: parent.width
+                                    label: dlRow.paused ? "Resume" : "Suspend"
+                                    enabled: !dlRow.finished && !dlRow.failed
+                                    onClicked: {
+                                        dlMenu.close()
+                                        if (dlRow.paused)
+                                            view.browser.resumeDownload(dlRow.key)
+                                        else
+                                            view.browser.pauseDownload(dlRow.key)
+                                    }
+                                }
+                                MenuButton {
+                                    width: parent.width
+                                    label: "Restart"
+                                    enabled: dlRow.paused || dlRow.failed
+                                    onClicked: {
+                                        dlMenu.close()
+                                        view.browser.resumeDownload(dlRow.key)
+                                    }
+                                }
+                                MenuButton {
+                                    width: parent.width
+                                    label: "Remove"
+                                    onClicked: {
+                                        dlMenu.close()
+                                        view.browser.removeDownload(dlRow.key)
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -495,7 +567,7 @@ Item {
         property string shortcut: ""
         signal clicked()
         implicitWidth: 220; implicitHeight: 32; radius: 7
-        color: mbMouse.containsMouse ? view.hi : "transparent"
+        color: enabled && mbMouse.containsMouse ? view.hi : "transparent"
 
         RowLayout {
             anchors.fill: parent
@@ -505,7 +577,7 @@ Item {
             Text {
                 Layout.fillWidth: true
                 text: menuBtn.label
-                color: view.fg
+                color: menuBtn.enabled ? view.fg : view.dim
                 font.pixelSize: 13
                 elide: Text.ElideRight
             }
@@ -518,6 +590,7 @@ Item {
         MouseArea {
             id: mbMouse
             anchors.fill: parent
+            enabled: menuBtn.enabled
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: menuBtn.clicked()

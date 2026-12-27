@@ -72,6 +72,7 @@ Window {
     property var pendingDownload: null
     property int downloadSeq: 0
     property var activeDownloadInfo: null
+    property var downloadRequests: ({})
     // Current media (sidebar control bar)
     property string mediaTabId: ""
     property bool mediaAvailable: false
@@ -91,6 +92,7 @@ Window {
     property bool splashVisible: true
     readonly property alias tabs: tabModel
     readonly property alias workspaces: workspaceModel
+    readonly property alias tabFolders: folderModel
 
     onPinnedChanged: if (settings.pinned !== pinned) settings.pinned = pinned
     onShowTabsChanged: if (settings.showTabs !== showTabs) settings.showTabs = showTabs
@@ -134,7 +136,8 @@ Window {
             url: u,
             kind: k,
             pinnedUrl: k === "normal" ? "" : u,
-            workspaceId: w
+            workspaceId: w,
+            folderId: ""
         })
         updateTabCounts()
         return tabModel.count - 1
@@ -215,6 +218,94 @@ Window {
     }
     function isLibraryUrl(u) {
         return /^kumo:\/\/library\/?(?:[?#].*)?$/i.test(String(u || ""))
+    }
+    function folderIndexById(folderId) {
+        for (let i = 0; i < folderModel.count; i++)
+            if (folderModel.get(i).folderId === folderId) return i
+        return -1
+    }
+    function folderName(folderId) {
+        const i = folderIndexById(folderId)
+        return i >= 0 ? folderModel.get(i).name : ""
+    }
+    function folderTabCount(folderId) {
+        let n = 0
+        for (let i = 0; i < tabModel.count; i++)
+            if (tabModel.get(i).folderId === folderId) n++
+        return n
+    }
+    function folderCountForWorkspace(wsId) {
+        let n = 0
+        for (let i = 0; i < folderModel.count; i++)
+            if (folderModel.get(i).workspaceId === wsId) n++
+        return n
+    }
+    function openNewFolderDialog(workspaceId, tabId) {
+        folderDialog.openForCreate(workspaceId || activeWorkspaceId, tabId || "")
+    }
+    function openRenameFolderDialog(folderId) {
+        const i = folderIndexById(folderId)
+        if (i < 0) return
+        folderDialog.openForRename(folderId, folderModel.get(i).name)
+    }
+    /// Creates a folder in a workspace, optionally moving a tab into it.
+    function createFolder(name, workspaceId, tabId) {
+        const n = String(name || "").trim()
+        const wsId = workspaceId || activeWorkspaceId
+        if (n === "" || workspaceIndexById(wsId) < 0) return ""
+        const id = "folder_" + Date.now() + "_" + folderModel.count
+        folderModel.append({
+            folderId: id,
+            name: n,
+            workspaceId: wsId,
+            expanded: false
+        })
+        if (tabId) addTabToFolder(tabId, id)
+        updateTabCounts()
+        return id
+    }
+    function renameFolder(folderId, name) {
+        const i = folderIndexById(folderId)
+        const n = String(name || "").trim()
+        if (i < 0 || n === "") return
+        folderModel.setProperty(i, "name", n)
+    }
+    function toggleFolder(folderId) {
+        const i = folderIndexById(folderId)
+        if (i < 0) return
+        folderModel.setProperty(i, "expanded", !folderModel.get(i).expanded)
+    }
+    /// Removes a folder; its tabs become regular tabs again.
+    function deleteFolder(folderId) {
+        const i = folderIndexById(folderId)
+        if (i < 0) return
+        for (let t = 0; t < tabModel.count; t++)
+            if (tabModel.get(t).folderId === folderId)
+                tabModel.setProperty(t, "folderId", "")
+        folderModel.remove(i)
+        updateTabCounts()
+    }
+    function addTabToFolder(tabId, folderId) {
+        const ti = tabIndexById(tabId)
+        const fi = folderIndexById(folderId)
+        if (ti < 0 || fi < 0) return
+        const tab = tabModel.get(ti)
+        const folder = folderModel.get(fi)
+        if (tab.workspaceId !== folder.workspaceId) return
+        if ((tab.kind || "normal") !== "normal") {
+            tabModel.setProperty(ti, "kind", "normal")
+            tabModel.setProperty(ti, "pinnedUrl", "")
+        }
+        tabModel.setProperty(ti, "folderId", folderId)
+        if (!folder.expanded)
+            folderModel.setProperty(fi, "expanded", true)
+        updateTabCounts()
+    }
+    function removeTabFromFolder(tabId) {
+        const ti = tabIndexById(tabId)
+        if (ti < 0) return
+        tabModel.setProperty(ti, "folderId", "")
+        updateTabCounts()
     }
     /// Shows the Library full screen, outside the workspace.
     function openLibrary() {
@@ -357,6 +448,10 @@ Window {
                 if (i < current) current--
             }
         }
+        for (let i = folderModel.count - 1; i >= 0; i--) {
+            if (folderModel.get(i).workspaceId === wsId)
+                folderModel.remove(i)
+        }
         if (current >= tabModel.count) current = tabModel.count - 1
         workspaceModel.remove(index)
         const map = Object.assign({}, workspaceActiveTab)
@@ -379,6 +474,7 @@ Window {
         if (t.workspaceId === wsId) return
         const wasCurrent = i === current && t.workspaceId === activeWorkspaceId
         tabModel.setProperty(i, "workspaceId", wsId)
+        tabModel.setProperty(i, "folderId", "")
         if (wasCurrent) {
             let target = -1
             for (let k = 0; k < tabModel.count; k++) {
@@ -454,8 +550,10 @@ Window {
         if (prev === kind) return
         if (kind === "normal") {
             tabModel.setProperty(i, "pinnedUrl", "")
-        } else if (prev === "normal" || !t.pinnedUrl) {
-            tabModel.setProperty(i, "pinnedUrl", t.url || t.startUrl)
+        } else {
+            tabModel.setProperty(i, "folderId", "")
+            if (prev === "normal" || !t.pinnedUrl)
+                tabModel.setProperty(i, "pinnedUrl", t.url || t.startUrl)
         }
         tabModel.setProperty(i, "kind", kind)
         updateTabCounts()
@@ -526,6 +624,7 @@ Window {
 
     ListModel { id: tabModel }
     ListModel { id: workspaceModel }
+    ListModel { id: folderModel }
     ListModel { id: historyModel }
     ListModel { id: downloadModel }
     readonly property alias history: historyModel
@@ -650,6 +749,11 @@ Window {
 
     WorkspaceDialog {
         id: workspaceDialog
+        browser: root
+    }
+
+    TabFolderDialog {
+        id: folderDialog
         browser: root
     }
 
@@ -793,6 +897,19 @@ Window {
         onReopenClosedTabRequested: () => console.log("[Tab] Reopen closed tab")
         onEditPinnedUrlRequested: (tabId) => console.log("[Tab] Edit pinned URL:", tabId)
         onResetPinnedTabRequested: (tabId) => root.resetPinnedTab(tabId)
+        onMoveTabToFolderRequested: (tabId, folderId) => root.addTabToFolder(tabId, folderId)
+        onRemoveFromFolderRequested: (tabId) => root.removeTabFromFolder(tabId)
+        onNewFolderForTabRequested: (tabId) => {
+            const i = root.tabIndexById(tabId)
+            if (i >= 0)
+                root.openNewFolderDialog(root.tabs.get(i).workspaceId, tabId)
+        }
+    }
+
+    FolderContextMenu {
+        id: folderContextMenu
+        onRenameRequested: (folderId) => root.openRenameFolderDialog(folderId)
+        onDeleteRequested: (folderId) => root.deleteFolder(folderId)
     }
 
     /// Opens the page context menu at cursor position (x, y).
@@ -1310,7 +1427,8 @@ Window {
                 key: d.key,
                 name: String(d.name || "Download"),
                 received: Number(d.received || 0),
-                total: Number(d.total || 0)
+                total: Number(d.total || 0),
+                paused: d.paused === true
             }
             break
         }
@@ -1319,6 +1437,7 @@ Window {
     function trackDownload(download, fallbackName) {
         if (!download) return
         const key = "dl_" + (++root.downloadSeq)
+        root.downloadRequests[key] = download
         downloadModel.insert(0, {
             key: key,
             name: String(download.downloadFileName || fallbackName || download.suggestedFileName || "Download"),
@@ -1327,7 +1446,8 @@ Window {
             received: Number(download.receivedBytes || 0),
             total: Number(download.totalBytes || 0),
             finished: download.isFinished === true,
-            failed: Number(download.state) >= 3
+            failed: Number(download.state) >= 3,
+            paused: download.isPaused === true
         })
         function refreshEntry() {
             for (let i = 0; i < downloadModel.count; i++) {
@@ -1339,6 +1459,7 @@ Window {
                 downloadModel.setProperty(i, "total", Number(download.totalBytes || 0))
                 downloadModel.setProperty(i, "finished", download.isFinished === true)
                 downloadModel.setProperty(i, "failed", Number(download.state) >= 3)
+                downloadModel.setProperty(i, "paused", download.isPaused === true)
                 break
             }
             root.refreshActiveDownload()
@@ -1349,7 +1470,53 @@ Window {
         download.downloadDirectoryChanged.connect(refreshEntry)
         download.stateChanged.connect(refreshEntry)
         download.isFinishedChanged.connect(refreshEntry)
+        download.isPausedChanged.connect(refreshEntry)
         refreshEntry()
+    }
+    function downloadIndexByKey(key) {
+        for (let i = 0; i < downloadModel.count; i++)
+            if (downloadModel.get(i).key === key) return i
+        return -1
+    }
+    function pauseDownload(key) {
+        const req = root.downloadRequests[key]
+        if (!req) return
+        try {
+            if (Number(req.state) === 1 && !req.isPaused)
+                req.pause()
+        } catch (e) {
+            console.log("[Download] unable to pause download:", e)
+        }
+    }
+    function resumeDownload(key) {
+        const req = root.downloadRequests[key]
+        if (!req) return
+        try {
+            const state = Number(req.state)
+            if (state === 1 || state === 4)
+                req.resume()
+        } catch (e) {
+            console.log("[Download] unable to resume download:", e)
+        }
+    }
+    function removeDownload(key) {
+        const idx = downloadIndexByKey(key)
+        if (idx < 0) return
+        const req = root.downloadRequests[key]
+        if (req) {
+            try {
+                const state = Number(req.state)
+                if (state === 0 || state === 1)
+                    req.cancel()
+            } catch (e) {
+                console.log("[Download] unable to cancel download:", e)
+            }
+            delete root.downloadRequests[key]
+        }
+        for (let i = downloadModel.count - 1; i >= 0; i--)
+            if (downloadModel.get(i).key === key)
+                downloadModel.remove(i)
+        root.refreshActiveDownload()
     }
     function handleDownloadRequested(download) {
         if (!download) return
@@ -1387,7 +1554,23 @@ Window {
         }
         tabContextMenu.workspaceList = wsList
         tabContextMenu.essentialsCount = root.essentialTabCount
+        const folderList = []
+        for (let i = 0; i < folderModel.count; i++) {
+            const f = folderModel.get(i)
+            if (f.workspaceId === originWs)
+                folderList.push({ folderId: f.folderId, name: f.name })
+        }
+        tabContextMenu.folderList = folderList
         tabContextMenu.openAt(x, y)
+    }
+
+    /// Opens the folder context menu at cursor position (x, y).
+    function openFolderContextMenu(folderId, x, y) {
+        const i = folderIndexById(folderId)
+        if (i < 0) return
+        folderContextMenu.folderId = folderId
+        folderContextMenu.folderName = folderModel.get(i).name
+        folderContextMenu.openAt(x, y)
     }
 
     TextEdit { id: clipboardHelper; visible: false }

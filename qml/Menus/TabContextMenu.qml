@@ -12,15 +12,16 @@ ContextMenuPopup {
     // —— Properties ——
     property var tabData: null
     property var workspaceList: []
+    property var folderList: []
     property int essentialsCount: 6
 
     Component.onCompleted: {
         if (tabData === null) {
-            tabData = { id: "", title: "", isPinned: false, kind: "normal", profileName: "", spaceName: "", pinnedUrl: "" }
+            tabData = { id: "", title: "", isPinned: false, kind: "normal", profileName: "", spaceName: "", pinnedUrl: "", folderId: "" }
         }
     }
 
-    readonly property var effectiveTabData: tabData ? tabData : { id: "", title: "", isPinned: false, kind: "normal", profileName: "", spaceName: "", pinnedUrl: "" }
+    readonly property var effectiveTabData: tabData ? tabData : { id: "", title: "", isPinned: false, kind: "normal", profileName: "", spaceName: "", pinnedUrl: "", folderId: "" }
     readonly property string tabKind: {
         const d = effectiveTabData
         if (d.kind === "pinned" || d.kind === "essential") return d.kind
@@ -43,6 +44,9 @@ ContextMenuPopup {
     signal reopenClosedTabRequested()
     signal editPinnedUrlRequested(string tabId)
     signal resetPinnedTabRequested(string tabId)
+    signal moveTabToFolderRequested(string tabId, string folderId)
+    signal removeFromFolderRequested(string tabId)
+    signal newFolderForTabRequested(string tabId)
 
     // State of the "Move Tab" submenu
     property bool moveTabMenuOpen: false
@@ -142,6 +146,38 @@ ContextMenuPopup {
                 if (!root.moveTabMenuOpen) {
                     moveTabHoverTimer.trigger()
                 }
+            }
+        }
+        ContextMenuItem {
+            text: "Remove from <u>F</u>older"
+            visible: String(root.effectiveTabData.folderId || "") !== ""
+            onClicked: {
+                root.close()
+                root.removeFromFolderRequested(root.effectiveTabData.id)
+            }
+        }
+        ContextMenuItem {
+            text: "Move to <u>F</u>older"
+            visible: root.folderList.length > 0
+            header: true
+        }
+        Repeater {
+            model: root.folderList
+            ContextMenuItem {
+                required property var modelData
+                visible: String(modelData.folderId) !== String(root.effectiveTabData.folderId || "")
+                text: modelData.name
+                onClicked: {
+                    root.close()
+                    root.moveTabToFolderRequested(root.effectiveTabData.id, modelData.folderId)
+                }
+            }
+        }
+        ContextMenuItem {
+            text: "New Folder..."
+            onClicked: {
+                root.close()
+                root.newFolderForTabRequested(root.effectiveTabData.id)
             }
         }
         ContextMenuItem {
