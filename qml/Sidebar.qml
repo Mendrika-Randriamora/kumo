@@ -101,6 +101,7 @@ Rectangle {
         property string icon: ""
         property string tip: ""
         property bool active: false
+        readonly property bool hovered: m.containsMouse
         signal clicked()
         implicitWidth: 30; implicitHeight: 30; radius: 8
         color: m.containsMouse || active ? bar.browser.hi : "transparent"
@@ -229,7 +230,7 @@ Rectangle {
         property color iconColor: "#888888"
         signal clicked()
         implicitWidth: 220; implicitHeight: 32; radius: 7
-        color: mouse.containsMouse ? bar.browser.hi : "transparent"
+        color: enabled && mouse.containsMouse ? bar.browser.hi : "transparent"
         RowLayout {
             anchors.fill: parent
             anchors.leftMargin: 10; anchors.rightMargin: 10
@@ -245,7 +246,7 @@ Rectangle {
             Text {
                 Layout.fillWidth: true
                 text: mr.label
-                color: bar.browser.fg
+                color: mr.enabled ? bar.browser.fg : bar.browser.dim
                 font.pixelSize: 13
                 elide: Text.ElideRight
             }
@@ -258,6 +259,7 @@ Rectangle {
         MouseArea {
             id: mouse
             anchors.fill: parent
+            enabled: mr.enabled
             hoverEnabled: true
             onClicked: mr.clicked()
         }
@@ -402,6 +404,25 @@ Rectangle {
                     onClicked: if (bar.browser.view) bar.browser.view.reload()
                 }
                 Btn {
+                    id: newTabBtn
+                    icon: "list-add-symbolic"
+                    tip: "New tab or folder"
+                    active: plusMenu.opened
+                    onClicked: {
+                        plusMenu.close()
+                        bar.newTabRequested()
+                    }
+                    onHoveredChanged: {
+                        if (hovered) {
+                            plusCloseTimer.stop()
+                            plusOpenTimer.restart()
+                        } else {
+                            plusOpenTimer.stop()
+                            plusCloseTimer.restart()
+                        }
+                    }
+                }
+                Btn {
                     id: menuBtn
                     icon: "open-menu-symbolic"; tip: "Menu"
                     onClicked: appMenu.opened ? appMenu.close() : appMenu.open()
@@ -494,7 +515,7 @@ Rectangle {
             }
         }
 
-        // Scrollable section: new tab and standard tabs
+        // Scrollable section: standard tabs
         Flickable {
             id: flick
             Layout.fillWidth: true; Layout.fillHeight: true
@@ -509,38 +530,6 @@ Rectangle {
                 id: contentCol
                 width: flick.width
                 spacing: 4
-
-                // New tab
-                Rectangle {
-                    Layout.fillWidth: true; implicitHeight: 34; radius: 8
-                    color: newTabMouse.containsMouse ? bar.browser.hi : bar.browser.pop
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 8; anchors.rightMargin: 8; spacing: 9
-                        Rectangle {
-                            width: 20; height: 20; radius: 5
-                            color: bar.browser.hi
-                            Text {
-                                anchors.centerIn: parent
-                                text: "+"
-                                color: bar.browser.fg
-                                font.pixelSize: 15; font.bold: true
-                            }
-                        }
-                        Text {
-                            Layout.fillWidth: true
-                            text: "New tab"
-                            color: bar.browser.fg
-                            font.pixelSize: 13
-                        }
-                    }
-                    MouseArea {
-                        id: newTabMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        onClicked: bar.newTabRequested()
-                    }
-                }
 
                 // List of standard tabs (separated from pinned tabs)
                 ColumnLayout {
@@ -1097,6 +1086,61 @@ Rectangle {
                 font.pixelSize: 12
             }
         }
+    }
+
+    // New tab / folder menu, opened on hover
+    Popup {
+        id: plusMenu
+        parent: bar
+        width: 190; padding: 6
+        x: Math.max(8, bar.width - width - 8)
+        y: 42
+        modal: false
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+        background: Rectangle {
+            color: bar.browser.pop
+            border.color: bar.browser.hi
+            radius: 10
+        }
+        contentItem: Column {
+            width: 178
+            spacing: 2
+            HoverHandler {
+                id: plusMenuHover
+                onHoveredChanged: {
+                    if (hovered)
+                        plusCloseTimer.stop()
+                    else if (!newTabBtn.hovered)
+                        plusCloseTimer.restart()
+                }
+            }
+            MenuRow {
+                width: parent.width
+                label: "New tab"
+                onClicked: {
+                    plusMenu.close()
+                    bar.newTabRequested()
+                }
+            }
+            MenuRow {
+                width: parent.width
+                label: "New folder"
+                enabled: false
+            }
+        }
+        onClosed: plusOpenTimer.stop()
+    }
+    Timer {
+        id: plusOpenTimer
+        interval: 120
+        repeat: false
+        onTriggered: if (newTabBtn.hovered) plusMenu.open()
+    }
+    Timer {
+        id: plusCloseTimer
+        interval: 250
+        repeat: false
+        onTriggered: if (!newTabBtn.hovered && !plusMenuHover.hovered) plusMenu.close()
     }
 
     // Main menu

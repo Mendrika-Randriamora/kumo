@@ -1039,6 +1039,7 @@ Item {
                 width: 178
                 spacing: 2
                 MenuButton {
+                    width: parent.width
                     label: "Rename"
                     onClicked: {
                         cardMenu.close()
@@ -1046,6 +1047,7 @@ Item {
                     }
                 }
                 MenuButton {
+                    width: parent.width
                     label: "Delete workspace"
                     onClicked: {
                         cardMenu.close()
